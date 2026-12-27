@@ -1,4 +1,4 @@
-// Templates Gallery (with Instant Search + Collection Filters) & Template Detail View
+// 124-Template Gallery (5-Col ChungDoi Grid + Instant Filter/Search + Progressive Load) & Detail View
 import { COLLECTIONS, TEMPLATES, getTemplateBySlug } from '../templates-data.js';
 import { renderTemplateGridCard, renderTemplateMiniArtwork } from '../components/invitation-renderer.js';
 import { store } from '../store.js';
@@ -7,6 +7,7 @@ export function renderTemplatesGalleryPage(container) {
   const lang = store.state.lang;
   let activeCollection = 'all';
   let searchQuery = '';
+  let visibleLimit = 35;
 
   function renderGrid() {
     const filtered = TEMPLATES.filter((tpl) => {
@@ -19,23 +20,30 @@ export function renderTemplatesGalleryPage(container) {
         !q ||
         tpl.nameMr.toLowerCase().includes(q) ||
         tpl.nameEn.toLowerCase().includes(q) ||
+        tpl.slug.toLowerCase().includes(q) ||
         tpl.colorTag.toLowerCase().includes(q);
       return matchCol && matchSearch;
     });
 
+    const visibleItems = filtered.slice(0, visibleLimit);
     const gridEl = container.querySelector('#mp-tpl-grid');
     const countEl = container.querySelector('#mp-tpl-count');
+    const moreWrap = container.querySelector('#mp-tpl-more-wrap');
+
     if (countEl) {
       countEl.textContent = lang === 'en'
-        ? `Showing ${filtered.length} of ${TEMPLATES.length} templates`
-        : `${TEMPLATES.length} पैकी ${filtered.length} टेम्पलेट्स`;
+        ? `Showing ${visibleItems.length} of ${filtered.length} templates (Total ${TEMPLATES.length})`
+        : `${filtered.length} पैकी ${visibleItems.length} टेम्पलेट्स (एकूण ${TEMPLATES.length})`;
     }
     if (gridEl) {
-      gridEl.innerHTML = filtered.length
-        ? filtered.map((tpl) => renderTemplateGridCard(tpl, lang, true)).join('')
+      gridEl.innerHTML = visibleItems.length
+        ? visibleItems.map((tpl) => renderTemplateGridCard(tpl, lang, true)).join('')
         : `<div style="grid-column:1/-1;text-align:center;padding:3rem;color:var(--mp-text-muted);">
              ${lang === 'en' ? 'No templates match your search.' : 'या शोधासाठी कोणतेही टेम्पलेट आढळले नाही.'}
            </div>`;
+    }
+    if (moreWrap) {
+      moreWrap.style.display = filtered.length > visibleLimit ? 'flex' : 'none';
     }
   }
 
@@ -43,23 +51,23 @@ export function renderTemplatesGalleryPage(container) {
     <section class="section">
       <div class="container">
         <div class="section-head">
-          <span class="badge badge-soft" style="margin-bottom:0.6rem;">🪷 ${TEMPLATES.length} Cultural Designs</span>
+          <span class="badge badge-soft" style="margin-bottom:0.6rem;">🪷 ${TEMPLATES.length} ${lang === 'en' ? 'Handcrafted Designs' : 'शाही व आधुनिक डिझाइन्स'}</span>
           <h1 class="section-title">
-            ${lang === 'en' ? 'Indian Wedding ' : 'भारतीय लग्नपत्रिका '}
+            ${lang === 'en' ? 'Wedding ' : 'लग्नपत्रिका '}
             <span class="script-accent">${lang === 'en' ? 'Invitation Templates' : 'टेम्पलेट्स संग्रह'}</span>
           </h1>
           <p class="section-sub">
             ${lang === 'en'
-              ? 'Hover any card to preview live interactive demo or customize immediately without signing up.'
-              : 'कोणत्याही कार्डवर जाऊन लाइव्ह डेमो पहा किंवा लगेच स्वतःची पत्रिका बनवायला सुरुवात करा.'}
+              ? 'All 112 ChungDoi styles + 12 Indian Marathi originals. Hover to preview live demo or customize instantly.'
+              : 'ChungDoi मधील सर्व ११२ डिझाइन्स व १२ विशेष भारतीय मराठी टेम्पलेट्स — एकूण १२४ डिझाइन्स एकाच ठिकाणी!'}
           </p>
         </div>
 
-        <!-- Instant Filter & Search Bar (Direct upgrade over ChungDoi's static gallery) -->
+        <!-- Instant Search & 14 Collection Filter Chips -->
         <div class="filter-bar">
           <div style="display:flex;flex-wrap:wrap;gap:0.75rem;justify-content:space-between;align-items:center;">
-            <input type="search" id="mp-tpl-search" class="form-input" style="max-width:340px;"
-              placeholder="${lang === 'en' ? 'Search Paithani, Rajwada, Lotus, Gold...' : 'शोधा: पैठणी, राजवाडा, हळद, गोल्ड...'}" />
+            <input type="search" id="mp-tpl-search" class="form-input" style="max-width:360px;"
+              placeholder="${lang === 'en' ? 'Search Minimalism, Mahal, Mandap, Qasr, Paithani...' : 'शोधा: पैठणी, महल, मंडप, मिनिमलिझम, कसर...'}" />
             <span id="mp-tpl-count" class="text-muted" style="font-size:0.86rem;font-weight:700;"></span>
           </div>
           <div class="filter-chips" id="mp-col-chips">
@@ -73,10 +81,20 @@ export function renderTemplatesGalleryPage(container) {
 
         <div class="templates-grid" id="mp-tpl-grid"></div>
 
-        <!-- ChungDoi-style Bottom Collections Pills + CTA Cards -->
+        <!-- Progressive Load More / Show All -->
+        <div id="mp-tpl-more-wrap" style="display:none;justify-content:center;gap:0.85rem;margin-top:2rem;">
+          <button type="button" id="mp-load-more-btn" class="btn btn-primary">
+            ${lang === 'en' ? 'Load More Templates (+35)' : 'आणखी टेम्पलेट्स पहा (+३५)'}
+          </button>
+          <button type="button" id="mp-load-all-btn" class="btn btn-outline">
+            ${lang === 'en' ? `Show All (${TEMPLATES.length})` : `सर्व पहा (${TEMPLATES.length})`}
+          </button>
+        </div>
+
+        <!-- Bottom Collections Index -->
         <div class="studio-panel" style="margin-top:3rem;text-align:center;">
           <h2 style="margin:0 0 0.4rem;font-size:1.35rem;">
-            ${lang === 'en' ? 'Browse by Cultural Collection' : 'सांस्कृतिक संग्रहानुसार निवडा'}
+            ${lang === 'en' ? 'Browse by Cultural & Color Collection' : 'रंग व सांस्कृतिक संग्रहानुसार निवडा'}
           </h2>
           <p class="text-muted" style="font-size:0.9rem;margin:0 0 1.1rem;">
             ${lang === 'en'
@@ -103,6 +121,7 @@ export function renderTemplatesGalleryPage(container) {
 
   container.querySelector('#mp-tpl-search')?.addEventListener('input', (e) => {
     searchQuery = e.target.value;
+    visibleLimit = 45;
     renderGrid();
   });
 
@@ -110,18 +129,28 @@ export function renderTemplatesGalleryPage(container) {
   chips.forEach((chip) => {
     chip.addEventListener('click', () => {
       activeCollection = chip.dataset.col;
+      visibleLimit = 45;
       chips.forEach((c) => c.classList.remove('active'));
       chip.classList.add('active');
       renderGrid();
     });
   });
 
+  container.querySelector('#mp-load-more-btn')?.addEventListener('click', () => {
+    visibleLimit += 35;
+    renderGrid();
+  });
+
+  container.querySelector('#mp-load-all-btn')?.addEventListener('click', () => {
+    visibleLimit = TEMPLATES.length;
+    renderGrid();
+  });
+
   container.querySelectorAll('[data-col-jump]').forEach((btn) => {
     btn.addEventListener('click', () => {
       activeCollection = btn.dataset.colJump;
-      chips.forEach((c) => {
-        c.classList.toggle('active', c.dataset.col === activeCollection);
-      });
+      visibleLimit = 45;
+      chips.forEach((c) => c.classList.toggle('active', c.dataset.col === activeCollection));
       renderGrid();
       window.scrollTo({ top: 180, behavior: 'smooth' });
     });
@@ -131,7 +160,8 @@ export function renderTemplatesGalleryPage(container) {
 export function renderTemplateDetailPage(container, slug) {
   const lang = store.state.lang;
   const tpl = getTemplateBySlug(slug);
-  const related = TEMPLATES.filter((tItem) => tItem.slug !== tpl.slug).slice(0, 3);
+  const sameCol = TEMPLATES.filter((tItem) => tItem.slug !== tpl.slug && (tItem.collection === tpl.collection || tItem.tags.includes(tpl.collection)));
+  const related = (sameCol.length >= 4 ? sameCol : TEMPLATES.filter((tItem) => tItem.slug !== tpl.slug)).slice(0, 4);
   const title = lang === 'en' ? tpl.nameEn : tpl.nameMr;
 
   container.innerHTML = `
@@ -155,7 +185,7 @@ export function renderTemplateDetailPage(container, slug) {
 
           <div>
             <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.75rem;">
-              <span class="badge badge-primary">${lang === 'en' ? tpl.badgeEn : tpl.badgeMr}</span>
+              ${(lang === 'en' ? tpl.badgeEn : tpl.badgeMr) ? `<span class="badge badge-primary">${lang === 'en' ? tpl.badgeEn : tpl.badgeMr}</span>` : ''}
               <span class="badge badge-soft">${tpl.colorTag}</span>
             </div>
             <h1 class="section-title" style="text-align:left;margin-bottom:0.4rem;">${title}</h1>
@@ -163,7 +193,6 @@ export function renderTemplateDetailPage(container, slug) {
               ${lang === 'en' ? tpl.sample.storyEn : tpl.sample.storyMr}
             </p>
 
-            <!-- Color Swatches -->
             <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:1.5rem;">
               <span style="font-size:0.84rem;font-weight:700;color:var(--mp-text-muted);">
                 ${lang === 'en' ? 'Color Palette:' : 'रंगसंगती:'}
@@ -185,11 +214,11 @@ export function renderTemplateDetailPage(container, slug) {
             <div class="studio-panel">
               <h3 style="margin:0 0 0.75rem;font-size:1rem;">${lang === 'en' ? 'Included Interactive Sections' : 'या टेम्पलेटमधील समाविष्ट फीचर्स'}</h3>
               <ul style="margin:0;padding-left:1.15rem;display:grid;gap:0.4rem;font-size:0.9rem;color:var(--mp-text-muted);">
-                <li>${lang === 'en' ? 'Royal Wax-Seal Envelope Opening Animation' : 'शाही लिफाफा व सील उघडण्याचे अ‍ॅनिमेशन'}</li>
-                <li>${lang === 'en' ? 'Bilingual Marathi & English Switcher' : 'मराठी आणि English द्विभाषिक पर्याय'}</li>
-                <li>${lang === 'en' ? 'Haldi, Mehendi, Sangeet, Muhurat & Reception Timeline' : 'हळद, मेहंदी, संगीत, मुहूर्त आणि रिसेप्शन वेळापत्रक'}</li>
-                <li>${lang === 'en' ? '3D Flip Photo Gallery + Live Countdown + Calendar' : '३D फोटो गॅलरी + लाइव्ह काउंटडाउन + कॅलेंडर'}</li>
-                <li>${lang === 'en' ? 'RSVP Form, AI Guestbook & UPI Aher Gift Box' : 'RSVP फॉर्म, AI शुभेच्छा वही आणि UPI अहेर बॉक्स'}</li>
+                <li>${lang === 'en' ? 'Closed Envelope Gate with Floral Sprays & Heart Emblem' : 'फुलांच्या सजावटीसह शाही लिफाफा गेट'}</li>
+                <li>${lang === 'en' ? 'Bilingual Marathi & English Switcher' : 'शुद्ध मराठी आणि इंग्रजी द्विभाषिक पर्याय'}</li>
+                <li>${lang === 'en' ? '9-Photo 3D Coverflow Gallery & Custom Music Upload' : '९-फोटो ३D गॅलरी व आवडते संगीत अपलोड'}</li>
+                <li>${lang === 'en' ? 'Monday-First Heart Calendar, Schedule & Embedded Map' : 'सोमवार-प्रथम हृदय दिनदर्शिका, वेळापत्रक व थेट नकाशा'}</li>
+                <li>${lang === 'en' ? 'RSVP Modal, AI Guestbook & Dual Groom/Bride QR Aher' : 'उपस्थिती नोंदणी, शुभेच्छा वही व वर-वधू दोन्ही QR अहेर'}</li>
               </ul>
             </div>
           </div>

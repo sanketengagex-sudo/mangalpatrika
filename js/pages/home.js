@@ -9,6 +9,14 @@ export function renderHomePage(container) {
   const phoneLeftTpl = TEMPLATES[0];  // Peshwai Paithani
   const phoneRightTpl = TEMPLATES[1]; // Rajwada Maroon
   const switcherTemplates = [TEMPLATES[0], TEMPLATES[1], TEMPLATES[2], TEMPLATES[4], TEMPLATES[5]];
+  const carouselList = [
+    TEMPLATES[0], TEMPLATES[1],
+    ...TEMPLATES.filter((x) => [
+      'minimalism-dark-red', 'mahal-gold', 'mandap-darkred', 'jasmine-green',
+      'qasr-blue', 'baroque-gold', 'glass-garden-pink', 'toran-white',
+      'ganesha-yellow', 'dragon-phoenix-red'
+    ].includes(x.slug))
+  ].slice(0, 10);
   let switcherIdx = 0;
 
   const faqs = lang === 'en' ? [
@@ -95,7 +103,7 @@ export function renderHomePage(container) {
 
         <div class="carousel-wrapper">
           <div class="carousel-track" id="mp-home-carousel">
-            ${TEMPLATES.slice(0, 8).map((tpl) => `
+            ${carouselList.map((tpl) => `
               <div class="carousel-slide">
                 ${renderTemplateGridCard(tpl, lang, true)}
               </div>
@@ -105,7 +113,7 @@ export function renderHomePage(container) {
           <div class="carousel-controls">
             <button type="button" id="car-prev" class="icon-btn" aria-label="Previous templates">←</button>
             <div class="carousel-dots" id="car-dots">
-              ${TEMPLATES.slice(0, 8).map((_, idx) => `
+              ${carouselList.map((_, idx) => `
                 <button type="button" class="carousel-dot ${idx === 0 ? 'active' : ''}" data-idx="${idx}" aria-label="Slide ${idx + 1}"></button>
               `).join('')}
             </div>

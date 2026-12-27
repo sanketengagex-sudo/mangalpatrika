@@ -48,13 +48,20 @@ export function renderCreateStudioPage(container, queryParams = {}) {
         <div class="studio-layout">
           <!-- Left: Form Controls -->
           <div class="studio-panel">
-            <!-- 1. Instant Template Switcher -->
+            <!-- 1. Instant Template Switcher (All 124 Templates) -->
             <div style="margin-bottom:1.5rem;">
               <label class="form-label" style="display:block;margin-bottom:0.5rem;">
-                🎨 ${lang === 'en' ? 'Switch Template Design (Zero-Retype!)' : 'टेम्पलेट डिझाइन निवडा (माहिती तशीच राहील!)'}
+                🎨 ${lang === 'en' ? `Select Any of ${TEMPLATES.length} Templates (Zero-Retype!)` : `सर्व ${TEMPLATES.length} टेम्पलेट्स मधून निवडा (माहिती तशीच राहील!)`}
               </label>
-              <div class="filter-chips" id="studio-tpl-chips">
+              <select id="studio-tpl-select" class="form-select" style="margin-bottom:0.65rem;">
                 ${TEMPLATES.map((tItem) => `
+                  <option value="${tItem.slug}" ${tItem.slug === c.templateSlug ? 'selected' : ''}>
+                    ${lang === 'en' ? tItem.nameEn : `${tItem.nameMr} (${tItem.nameEn})`}
+                  </option>
+                `).join('')}
+              </select>
+              <div class="filter-chips" id="studio-tpl-chips">
+                ${TEMPLATES.slice(0, 12).map((tItem) => `
                   <button type="button" class="filter-chip ${tItem.slug === c.templateSlug ? 'active' : ''}" data-slug="${tItem.slug}">
                     ${lang === 'en' ? tItem.nameEn : tItem.nameMr}
                   </button>
@@ -289,18 +296,20 @@ export function renderCreateStudioPage(container, queryParams = {}) {
     });
   });
 
-  // Template chips
+  // Template chips & 124-template dropdown
   const chips = container.querySelectorAll('#studio-tpl-chips .filter-chip');
+  const tplSelect = container.querySelector('#studio-tpl-select');
+  function selectTemplate(slug) {
+    store.applyTemplateToCustom(slug);
+    chips.forEach((ch) => ch.classList.toggle('active', ch.dataset.slug === slug));
+    if (tplSelect) tplSelect.value = slug;
+    updateLivePreview();
+    showToast(lang === 'en' ? 'Design switched without losing text!' : 'माहिती न बदलता डिझाइन बदलले!');
+  }
   chips.forEach((chip) => {
-    chip.addEventListener('click', () => {
-      const slug = chip.dataset.slug;
-      store.applyTemplateToCustom(slug);
-      chips.forEach((ch) => ch.classList.remove('active'));
-      chip.classList.add('active');
-      updateLivePreview();
-      showToast(lang === 'en' ? 'Design switched without losing text!' : 'माहिती न बदलता डिझाइन बदलले!');
-    });
+    chip.addEventListener('click', () => selectTemplate(chip.dataset.slug));
   });
+  tplSelect?.addEventListener('change', (e) => selectTemplate(e.target.value));
 
   // Music Upload
   container.querySelector('#studio-music-upload')?.addEventListener('change', async (e) => {
