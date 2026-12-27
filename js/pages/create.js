@@ -122,12 +122,58 @@ export function renderCreateStudioPage(container, queryParams = {}) {
                 <input type="text" data-field="dateDisplayEn" class="form-input" value="${c.dateDisplayEn}" />
               </div>
               <div class="form-group">
-                <label class="form-label">Countdown Date (ISO)</label>
+                <label class="form-label">${lang === 'en' ? 'Countdown Date (ISO)' : 'काउंटडाउन तारीख व वेळ'}</label>
                 <input type="datetime-local" data-field="dateIso" class="form-input" value="${(c.dateIso || '2027-02-01T10:00').slice(0, 16)}" />
               </div>
               <div class="form-group">
-                <label class="form-label">UPI ID (डिजिटल अहेर साठी)</label>
+                <label class="form-label">${lang === 'en' ? 'Primary UPI ID (Optional)' : 'मुख्य यूपीआय आयडी (ऐच्छिक)'}</label>
                 <input type="text" data-field="upiId" class="form-input" value="${c.upiId}" placeholder="name@okicici" />
+              </div>
+            </div>
+
+            <!-- Dual QR Upload: Groom Guests & Bride Guests -->
+            <div style="margin:0.95rem 0;padding:1rem;border-radius:12px;background:var(--mp-bg-100);border:1px dashed var(--mp-border);">
+              <h4 style="margin:0 0 0.75rem;font-size:0.92rem;color:var(--mp-primary);">
+                🎁 ${lang === 'en' ? 'Aher / Gift QR Codes (Groom & Bride Guests)' : 'अहेर / भेटवस्तू QR कोड अपलोड (वर पक्ष व वधू पक्ष)'}
+              </h4>
+              <div class="form-grid-2">
+                <!-- Groom QR -->
+                <div style="padding:0.75rem;border-radius:10px;background:var(--mp-card);border:1px solid var(--mp-border);">
+                  <div style="font-weight:800;font-size:0.84rem;color:var(--mp-primary);margin-bottom:0.45rem;">
+                    🤵 ${lang === 'en' ? 'For Groom’s Guests' : 'वर पक्षाच्या पाहुण्यांसाठी'}
+                  </div>
+                  <div class="form-group" style="margin-bottom:0.55rem;">
+                    <label class="form-label">${lang === 'en' ? 'Groom Family UPI ID' : 'वर पक्ष यूपीआय आयडी'}</label>
+                    <input type="text" data-field="groomUpiId" class="form-input" value="${c.groomUpiId || c.upiId}" placeholder="groom@okicici" />
+                  </div>
+                  <label class="form-label">${lang === 'en' ? 'Upload Groom QR Image' : 'वर पक्ष QR फोटो अपलोड करा'}</label>
+                  <input type="file" id="studio-qr-groom-upload" accept="image/*" class="form-input" style="margin-top:0.25rem;" />
+                  ${c.groomQrImage ? `
+                    <div style="display:flex;align-items:center;gap:0.6rem;margin-top:0.5rem;">
+                      <img src="${c.groomQrImage}" alt="Groom QR" style="width:54px;height:54px;object-fit:contain;border-radius:6px;background:#fff;border:1px solid var(--mp-border);" />
+                      <button type="button" id="studio-qr-groom-clear" class="btn btn-ghost btn-sm">✕ ${lang === 'en' ? 'Remove' : 'काढा'}</button>
+                    </div>
+                  ` : ''}
+                </div>
+
+                <!-- Bride QR -->
+                <div style="padding:0.75rem;border-radius:10px;background:var(--mp-card);border:1px solid var(--mp-border);">
+                  <div style="font-weight:800;font-size:0.84rem;color:var(--mp-primary);margin-bottom:0.45rem;">
+                    👰 ${lang === 'en' ? 'For Bride’s Guests' : 'वधू पक्षाच्या पाहुण्यांसाठी'}
+                  </div>
+                  <div class="form-group" style="margin-bottom:0.55rem;">
+                    <label class="form-label">${lang === 'en' ? 'Bride Family UPI ID' : 'वधू पक्ष यूपीआय आयडी'}</label>
+                    <input type="text" data-field="brideUpiId" class="form-input" value="${c.brideUpiId || c.upiId}" placeholder="bride@okicici" />
+                  </div>
+                  <label class="form-label">${lang === 'en' ? 'Upload Bride QR Image' : 'वधू पक्ष QR फोटो अपलोड करा'}</label>
+                  <input type="file" id="studio-qr-bride-upload" accept="image/*" class="form-input" style="margin-top:0.25rem;" />
+                  ${c.brideQrImage ? `
+                    <div style="display:flex;align-items:center;gap:0.6rem;margin-top:0.5rem;">
+                      <img src="${c.brideQrImage}" alt="Bride QR" style="width:54px;height:54px;object-fit:contain;border-radius:6px;background:#fff;border:1px solid var(--mp-border);" />
+                      <button type="button" id="studio-qr-bride-clear" class="btn btn-ghost btn-sm">✕ ${lang === 'en' ? 'Remove' : 'काढा'}</button>
+                    </div>
+                  ` : ''}
+                </div>
               </div>
             </div>
 
@@ -298,14 +344,13 @@ export function renderCreateStudioPage(container, queryParams = {}) {
     showToast(lang === 'en' ? 'Template sample loaded!' : 'नमुना माहिती भरली गेली!');
   });
 
-  // Photo upload (up to 9 photos, compressed cleanly so localStorage never overflows)
-  function compressImageFile(file) {
+  // Image compressor helper (used for 9 gallery photos + Groom/Bride QR images)
+  function compressImageFile(file, maxDim = 900) {
     return new Promise((resolve) => {
       const reader = new FileReader();
       reader.onload = () => {
         const img = new Image();
         img.onload = () => {
-          const maxDim = 900;
           let { width, height } = img;
           if (width > maxDim || height > maxDim) {
             if (width >= height) {
@@ -321,7 +366,7 @@ export function renderCreateStudioPage(container, queryParams = {}) {
           canvas.height = height;
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, width, height);
-          resolve(canvas.toDataURL('image/jpeg', 0.8));
+          resolve(canvas.toDataURL('image/jpeg', 0.84));
         };
         img.onerror = () => resolve(reader.result);
         img.src = reader.result;
@@ -330,12 +375,30 @@ export function renderCreateStudioPage(container, queryParams = {}) {
     });
   }
 
+  // Groom & Bride QR Image Uploads
+  function bindQrUpload(inputId, clearId, fieldName, labelText) {
+    container.querySelector(inputId)?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const compressed = await compressImageFile(file, 520);
+      store.updateCustom({ [fieldName]: compressed });
+      showToast(`${labelText} QR अपलोड झाला!`);
+      renderCreateStudioPage(container);
+    });
+    container.querySelector(clearId)?.addEventListener('click', () => {
+      store.updateCustom({ [fieldName]: '' });
+      renderCreateStudioPage(container);
+    });
+  }
+  bindQrUpload('#studio-qr-groom-upload', '#studio-qr-groom-clear', 'groomQrImage', lang === 'en' ? 'Groom' : 'वर पक्ष');
+  bindQrUpload('#studio-qr-bride-upload', '#studio-qr-bride-clear', 'brideQrImage', lang === 'en' ? 'Bride' : 'वधू पक्ष');
+
   container.querySelector('#studio-photo-upload')?.addEventListener('change', (e) => {
     const existing = Array.isArray(store.state.custom.customPhotos) ? store.state.custom.customPhotos : [];
     const remainingSlots = Math.max(0, 9 - existing.length);
     const files = Array.from(e.target.files || []).slice(0, remainingSlots || 9);
     if (!files.length) return;
-    Promise.all(files.map(compressImageFile)).then((imgs) => {
+    Promise.all(files.map((f) => compressImageFile(f, 900))).then((imgs) => {
       const merged = (remainingSlots > 0 ? [...existing, ...imgs] : imgs).slice(0, 9);
       store.updateCustom({ customPhotos: merged });
       showToast(lang === 'en' ? `${merged.length} / 9 gallery photos saved!` : `${merged.length} / ९ फोटो गॅलरीत जोडले गेले! 📸`);

@@ -714,25 +714,62 @@ export function mountInteractivePatrika(container, { tpl, data, guestName = '', 
       render();
     });
 
-    // Gift / UPI Modal (Pure Marathi or Pure English!)
+    // Gift / Dual UPI & QR Modal (Groom's Guests + Bride's Guests — Pure Marathi or Pure English!)
     container.querySelector('#mp-gift-open')?.addEventListener('click', () => {
       const modalRoot = document.getElementById('modal-root');
       if (!modalRoot) return;
+      const groomUpi = data.groomUpiId || data.upiId || 'groom.family@upi';
+      const brideUpi = data.brideUpiId || data.upiId || 'bride.family@upi';
+      const groomQrHtml = data.groomQrImage
+        ? `<img src="${data.groomQrImage}" alt="${invLang === 'en' ? 'Groom QR' : 'वर पक्ष QR'}" style="width:150px;height:150px;object-fit:contain;margin:0 auto;background:#fff;border-radius:12px;padding:6px;border:1px solid rgba(0,0,0,0.08);" />`
+        : generateUpiQrSvg(groomUpi, p.primary);
+      const brideQrHtml = data.brideQrImage
+        ? `<img src="${data.brideQrImage}" alt="${invLang === 'en' ? 'Bride QR' : 'वधू पक्ष QR'}" style="width:150px;height:150px;object-fit:contain;margin:0 auto;background:#fff;border-radius:12px;padding:6px;border:1px solid rgba(0,0,0,0.08);" />`
+        : generateUpiQrSvg(brideUpi, p.primary);
+
       modalRoot.innerHTML = `
         <div class="modal-backdrop" id="mp-gift-modal-bg">
-          <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="mp-gift-modal-title" style="text-align:center;">
+          <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="mp-gift-modal-title" style="text-align:center;max-width:660px;">
             <button type="button" id="mp-close-modal" aria-label="${invLang === 'en' ? 'Close' : 'बंद करा'}" style="position:absolute;top:0.9rem;right:1rem;background:none;border:none;font-size:1.3rem;cursor:pointer;color:var(--mp-text);">×</button>
-            <div style="font-size:2rem;margin-bottom:0.25rem;">🪷</div>
-            <h3 id="mp-gift-modal-title" style="margin:0 0 0.35rem;font-family:var(--font-editorial);font-size:1.5rem;color:${p.primary};">${t(invLang, 'giftTitle')}</h3>
-            <p style="font-size:0.86rem;color:var(--mp-text-muted);margin:0 0 1rem;">
-              ${groomFull} &amp; ${brideFull}<br/>
-              ${invLang === 'en' ? 'UPI ID:' : 'यूपीआय आयडी:'} <strong>${data.upiId}</strong>
+            <div style="font-size:2rem;margin-bottom:0.2rem;">🪷</div>
+            <h3 id="mp-gift-modal-title" style="margin:0 0 0.25rem;font-family:var(--font-editorial);font-size:1.55rem;color:${p.primary};">${t(invLang, 'giftTitle')}</h3>
+            <p style="font-size:0.84rem;color:var(--mp-text-muted);margin:0 0 1.15rem;">
+              ${groomFull} &amp; ${brideFull}
             </p>
-            ${generateUpiQrSvg(data.upiId, p.primary)}
-            <div style="margin-top:1rem;display:flex;gap:0.6rem;justify-content:center;">
-              <button type="button" id="mp-copy-upi" class="btn btn-primary btn-sm">
-                📋 ${invLang === 'en' ? 'Copy UPI ID' : 'यूपीआय आयडी कॉपी करा'}
-              </button>
+
+            <div class="form-grid-2" style="gap:1rem;">
+              <!-- Groom's Guests QR Card -->
+              <div style="padding:1rem;border-radius:14px;background:var(--mp-bg-100);border:1px solid var(--mp-border);">
+                <div style="font-weight:800;font-size:0.92rem;color:${p.primary};margin-bottom:0.2rem;">
+                  🤵 ${invLang === 'en' ? 'For Groom’s Guests' : 'वर पक्षाच्या पाहुण्यांसाठी'}
+                </div>
+                <div style="font-size:0.74rem;color:var(--mp-text-muted);margin-bottom:0.75rem;">${groomFirst}</div>
+                ${groomQrHtml}
+                <div style="font-size:0.78rem;margin:0.65rem 0 0.55rem;word-break:break-all;">
+                  <strong>${groomUpi}</strong>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" data-copy-upi="${groomUpi}" style="width:100%;background:${p.primary};">
+                  📋 ${invLang === 'en' ? 'Copy UPI' : 'यूपीआय कॉपी करा'}
+                </button>
+              </div>
+
+              <!-- Bride's Guests QR Card -->
+              <div style="padding:1rem;border-radius:14px;background:var(--mp-bg-100);border:1px solid var(--mp-border);">
+                <div style="font-weight:800;font-size:0.92rem;color:${p.primary};margin-bottom:0.2rem;">
+                  👰 ${invLang === 'en' ? 'For Bride’s Guests' : 'वधू पक्षाच्या पाहुण्यांसाठी'}
+                </div>
+                <div style="font-size:0.74rem;color:var(--mp-text-muted);margin-bottom:0.75rem;">${brideFirst}</div>
+                ${brideQrHtml}
+                <div style="font-size:0.78rem;margin:0.65rem 0 0.55rem;word-break:break-all;">
+                  <strong>${brideUpi}</strong>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" data-copy-upi="${brideUpi}" style="width:100%;background:${p.primary};">
+                  📋 ${invLang === 'en' ? 'Copy UPI' : 'यूपीआय कॉपी करा'}
+                </button>
+              </div>
+            </div>
+
+            <div style="margin-top:1.15rem;">
               <button type="button" id="mp-close-modal-2" class="btn btn-outline btn-sm">
                 ${invLang === 'en' ? 'Close' : 'बंद करा'}
               </button>
@@ -746,9 +783,12 @@ export function mountInteractivePatrika(container, { tpl, data, guestName = '', 
       modalRoot.querySelector('#mp-gift-modal-bg')?.addEventListener('click', (ev) => {
         if (ev.target.id === 'mp-gift-modal-bg') closeModal();
       });
-      modalRoot.querySelector('#mp-copy-upi')?.addEventListener('click', () => {
-        navigator.clipboard?.writeText(data.upiId);
-        showToast(invLang === 'en' ? `UPI Copied: ${data.upiId}` : `यूपीआय आयडी कॉपी झाला: ${data.upiId}`);
+      modalRoot.querySelectorAll('[data-copy-upi]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const val = btn.dataset.copyUpi;
+          navigator.clipboard?.writeText(val);
+          showToast(invLang === 'en' ? `UPI Copied: ${val}` : `यूपीआय आयडी कॉपी झाला: ${val}`);
+        });
       });
     });
 

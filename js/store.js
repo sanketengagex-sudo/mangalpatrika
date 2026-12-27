@@ -38,6 +38,10 @@ function buildInitialCustom(tplSlug = 'rajwada-maroon') {
     storyMr: tpl.sample.storyMr,
     storyEn: tpl.sample.storyEn,
     upiId: tpl.sample.upiId,
+    groomUpiId: tpl.sample.upiId,
+    brideUpiId: tpl.sample.brideUpiId || tpl.sample.upiId.replace(/^[^.]+/, 'bride'),
+    groomQrImage: '',
+    brideQrImage: '',
     customPhotos: [],
     customMusicName: ''
   };
@@ -200,7 +204,9 @@ export function encodeSharePayload(custom) {
       de: custom.dressCodeEn,
       sm: custom.storyMr,
       se: custom.storyEn,
-      u: custom.upiId
+      u: custom.upiId,
+      gu: custom.groomUpiId || custom.upiId,
+      bu: custom.brideUpiId || custom.upiId
     };
     const bytes = new TextEncoder().encode(JSON.stringify(slim));
     let bin = '';
@@ -236,7 +242,9 @@ export function decodeSharePayload(encoded) {
       dressCodeEn: slim.de,
       storyMr: slim.sm,
       storyEn: slim.se,
-      upiId: slim.u
+      upiId: slim.u,
+      groomUpiId: slim.gu || slim.u,
+      brideUpiId: slim.bu || slim.u
     };
   } catch {
     return null;
