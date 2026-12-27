@@ -4,7 +4,7 @@ import { renderTemplateMiniArtwork } from '../components/invitation-renderer.js'
 import { generateWhatsAppInvite } from '../ai-wishes.js';
 import { saveCustomMusic, loadCustomMusic, clearCustomMusic } from '../music-storage.js';
 import { patrikaAudio } from '../audio.js';
-import { store, showToast, encodeSharePayload } from '../store.js';
+import { store, showToast, buildInvitationSlug, buildShareInviteUrl } from '../store.js';
 
 export function renderCreateStudioPage(container, queryParams = {}) {
   const lang = store.state.lang;
@@ -23,16 +23,24 @@ export function renderCreateStudioPage(container, queryParams = {}) {
     if (badgeEl) {
       badgeEl.textContent = `${lang === 'en' ? tpl.nameEn : tpl.nameMr} • ${lang === 'en' ? 'Live Preview' : 'थेट नमुना'}`;
     }
+    const shareUrl = buildShareInviteUrl(c);
+    const shareInput = container.querySelector('#studio-share-url-input');
+    if (shareInput) shareInput.value = shareUrl;
+    const hashRoute = `#/${buildInvitationSlug(c)}`;
+    container.querySelectorAll('[data-open-custom]').forEach((a) => {
+      a.setAttribute('href', hashRoute);
+    });
   }
 
   const c = store.state.custom;
   const activeTpl = getTemplateBySlug(c.templateSlug);
-  const customInviteUrl = `${window.location.origin}${window.location.pathname}#/invite/custom`;
+  const initialSlug = buildInvitationSlug(c);
+  const initialShareUrl = buildShareInviteUrl(c);
 
   container.innerHTML = `
     <section class="section" style="padding-top:2rem;">
       <div class="container">
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1.5rem;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1.1rem;">
           <div>
             <span class="badge badge-primary" style="margin-bottom:0.4rem;">✨ Live Studio</span>
             <h1 class="section-title" style="text-align:left;margin:0;font-size:clamp(1.5rem,3vw,2.1rem);">
@@ -40,9 +48,20 @@ export function renderCreateStudioPage(container, queryParams = {}) {
             </h1>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:0.65rem;">
-            <a href="#/invite/custom" class="btn btn-royal">👁️ ${lang === 'en' ? 'Open Full Live Patrika' : 'पूर्ण लाइव्ह पत्रिका उघडा'}</a>
+            <a href="#/${initialSlug}" data-open-custom class="btn btn-royal">👁️ ${lang === 'en' ? 'Open Full Live Patrika' : 'पूर्ण लाइव्ह पत्रिका उघडा'}</a>
             <button type="button" id="studio-copy-wa" class="btn btn-primary">💬 ${lang === 'en' ? 'Copy WhatsApp Invite' : 'WhatsApp निमंत्रण कॉपी करा'}</button>
           </div>
+        </div>
+
+        <!-- Clean Shareable Groom+Bride Invitation Link Bar (no template name in URL!) -->
+        <div class="studio-panel" style="padding:0.9rem 1.15rem;margin-bottom:1.4rem;display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center;justify-content:space-between;">
+          <div style="font-size:0.84rem;font-weight:700;color:var(--mp-primary);">
+            🔗 ${lang === 'en' ? 'Shareable Live Link:' : 'शेअर करण्यायोग्य लाइव्ह लिंक:'}
+          </div>
+          <input type="text" id="studio-share-url-input" class="form-input" readonly value="${initialShareUrl}" style="flex:1;min-width:240px;font-size:0.82rem;" />
+          <button type="button" id="studio-copy-link-btn" class="btn btn-outline btn-sm">
+            📋 ${lang === 'en' ? 'Copy Link' : 'लिंक कॉपी करा'}
+          </button>
         </div>
 
         <div class="studio-layout">
@@ -251,7 +270,7 @@ export function renderCreateStudioPage(container, queryParams = {}) {
             </div>
 
             <div style="margin-top:1.25rem;display:flex;flex-wrap:wrap;gap:0.75rem;">
-              <a href="#/invite/custom" class="btn btn-primary">✨ ${lang === 'en' ? 'Launch My Patrika' : 'माझी मंगलपत्रिका पहा'}</a>
+              <a href="#/${initialSlug}" data-open-custom class="btn btn-primary">✨ ${lang === 'en' ? 'Launch My Patrika' : 'माझी मंगलपत्रिका पहा'}</a>
               <button type="button" id="studio-load-sample" class="btn btn-outline btn-sm">↺ ${lang === 'en' ? 'Load Template Sample Text' : 'टेम्पलेट नमुना मजकूर भरा'}</button>
             </div>
           </div>
@@ -429,11 +448,17 @@ export function renderCreateStudioPage(container, queryParams = {}) {
     renderCreateStudioPage(container);
   });
 
-  // Copy WhatsApp Message with shareable URL-encoded payload
+  // Copy Direct Shareable Link (groom-bride-invitation)
+  container.querySelector('#studio-copy-link-btn')?.addEventListener('click', () => {
+    const shareUrl = buildShareInviteUrl(store.state.custom);
+    navigator.clipboard?.writeText(shareUrl);
+    showToast(lang === 'en' ? 'Clean invitation link copied!' : 'तुमची लाइव्ह निमंत्रण लिंक कॉपी झाली! 🔗');
+  });
+
+  // Copy WhatsApp Message with shareable URL-encoded payload (no template name in URL!)
   container.querySelector('#studio-copy-wa')?.addEventListener('click', () => {
     const cur = store.state.custom;
-    const encoded = encodeSharePayload(cur);
-    const shareUrl = `${window.location.origin}${window.location.pathname}#/invite/custom${encoded ? `?d=${encoded}` : ''}`;
+    const shareUrl = buildShareInviteUrl(cur);
     const msg = generateWhatsAppInvite({
       lang,
       groom: lang === 'en' ? cur.groomEn : cur.groomMr,

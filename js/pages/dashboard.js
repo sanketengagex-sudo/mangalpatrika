@@ -1,6 +1,6 @@
 // Guest Manager, Personalized WhatsApp Link Generator, RSVP Tracker & Indian Pricing Page
 import { generateWhatsAppInvite } from '../ai-wishes.js';
-import { store, showToast, encodeSharePayload } from '../store.js';
+import { store, showToast, buildInvitationSlug, buildShareInviteUrl } from '../store.js';
 
 export function renderDashboardPage(container) {
   const lang = store.state.lang;
@@ -23,7 +23,7 @@ export function renderDashboardPage(container) {
               ${lang === 'en' ? 'Guest List & Personalized WhatsApp Invites' : 'पाहुण्यांची यादी व WhatsApp निमंत्रण ट्रॅकर'}
             </h1>
           </div>
-          <a href="#/invite/custom" class="btn btn-primary">👁️ ${lang === 'en' ? 'Preview Live Patrika' : 'माझी पत्रिका पहा'}</a>
+          <a href="#/${buildInvitationSlug(c)}" class="btn btn-primary">👁️ ${lang === 'en' ? 'Preview Live Patrika' : 'माझी पत्रिका पहा'}</a>
         </div>
 
         <!-- Stats -->
@@ -94,7 +94,7 @@ export function renderDashboardPage(container) {
                       <button type="button" class="btn btn-primary btn-sm" data-wa-guest="${g.name}">
                         💬 ${lang === 'en' ? 'Copy WhatsApp Msg' : 'WhatsApp मेसेज कॉपी'}
                       </button>
-                      <a href="#/invite/custom?guest=${encodeURIComponent(g.name)}" class="btn btn-outline btn-sm">
+                      <a href="#/${buildInvitationSlug(c)}?guest=${encodeURIComponent(g.name)}" class="btn btn-outline btn-sm">
                         🔗 ${lang === 'en' ? 'Open Link' : 'लिंक उघडा'}
                       </a>
                       <button type="button" class="btn btn-ghost btn-sm" data-del-guest="${g.id}" title="Remove">🗑️</button>
@@ -122,8 +122,7 @@ export function renderDashboardPage(container) {
   container.querySelectorAll('[data-wa-guest]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const guestName = btn.dataset.waGuest;
-      const encoded = encodeSharePayload(c);
-      const personalUrl = `${window.location.origin}${window.location.pathname}#/invite/custom?guest=${encodeURIComponent(guestName)}${encoded ? `&d=${encoded}` : ''}`;
+      const personalUrl = buildShareInviteUrl(c, guestName);
       const msg = generateWhatsAppInvite({
         lang,
         guestName,

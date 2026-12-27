@@ -184,6 +184,40 @@ class Store {
 
 export const store = new Store();
 
+const DEV_MAP = {
+  'अ':'a','आ':'aa','इ':'i','ई':'ee','उ':'u','ऊ':'oo','ए':'e','ऐ':'ai','ओ':'o','औ':'au',
+  'क':'k','ख':'kh','ग':'g','घ':'gh','च':'ch','छ':'chh','ज':'j','झ':'jh','ट':'t','ठ':'th',
+  'ड':'d','ढ':'dh','ण':'n','त':'t','थ':'th','द':'d','ध':'dh','न':'n','प':'p','फ':'ph',
+  'ब':'b','भ':'bh','म':'m','य':'y','र':'r','ल':'l','व':'v','श':'sh','ष':'sh','स':'s','ह':'h','ळ':'l',
+  'ा':'a','ि':'i','ी':'ee','ु':'u','ू':'oo','े':'e','ै':'ai','ो':'o','ौ':'au','ं':'n','्':''
+};
+
+function toSlugWord(raw, fallback) {
+  const first = String(raw || '').trim().split(/\s+/)[0] || '';
+  const ascii = first.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (ascii) return ascii;
+  let tr = '';
+  for (const ch of first) tr += DEV_MAP[ch] ?? '';
+  const cleaned = tr.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return cleaned || fallback;
+}
+
+// Clean shareable route slug: <groom>-<bride>-invitation (never exposes template name!)
+export function buildInvitationSlug(custom) {
+  const g = toSlugWord(custom?.groomEn || custom?.groomMr, 'groom');
+  const b = toSlugWord(custom?.brideEn || custom?.brideMr, 'bride');
+  return `${g}-${b}-invitation`;
+}
+
+export function buildShareInviteUrl(custom, guestName = '') {
+  const slug = buildInvitationSlug(custom);
+  const encoded = encodeSharePayload(custom);
+  const qs = [];
+  if (guestName) qs.push(`guest=${encodeURIComponent(guestName)}`);
+  if (encoded) qs.push(`d=${encoded}`);
+  return `${window.location.origin}${window.location.pathname}#/${slug}${qs.length ? '?' + qs.join('&') : ''}`;
+}
+
 // UTF-8 safe URL payload encoder/decoder so shared GitHub Pages links carry custom details across devices
 export function encodeSharePayload(custom) {
   try {

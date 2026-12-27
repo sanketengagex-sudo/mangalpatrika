@@ -126,7 +126,7 @@ function renderShell(currentPath) {
 
   // Footer (hidden inside full-screen demo pages for pure card immersion)
   const footerEl = document.getElementById('site-footer');
-  const isImmersive = currentPath.startsWith('/demo/') || currentPath.startsWith('/invite/');
+  const isImmersive = currentPath.startsWith('/demo/') || currentPath.startsWith('/invite/') || currentPath.endsWith('-invitation');
   if (footerEl) {
     if (isImmersive) {
       footerEl.innerHTML = '';
@@ -201,7 +201,8 @@ function route() {
   }
 
   const { path, params } = parseHashRoute();
-  if (!path.startsWith('/demo/') && !path.startsWith('/invite/')) {
+  const isInvitationRoute = path.startsWith('/demo/') || path.startsWith('/invite/') || path.endsWith('-invitation');
+  if (!isInvitationRoute) {
     patrikaAudio.stop();
   }
 
@@ -229,10 +230,17 @@ function route() {
       guestName: params.guest || '',
       initiallyOpen: params.open === '1'
     });
-  } else if (path === '/invite/custom') {
+  } else if (path === '/invite/custom' || path.endsWith('-invitation')) {
     const sharedPatch = params.d ? decodeSharePayload(params.d) : null;
     const custom = sharedPatch ? { ...store.state.custom, ...sharedPatch } : store.state.custom;
     const tpl = getTemplateBySlug(custom.templateSlug);
+    const gFirst = (custom.groomEn || custom.groomMr || '').trim().split(/\s+/)[0];
+    const bFirst = (custom.brideEn || custom.brideMr || '').trim().split(/\s+/)[0];
+    if (gFirst && bFirst) {
+      document.title = store.state.lang === 'en'
+        ? `${gFirst} & ${bFirst} — Wedding Invitation`
+        : `${gFirst} आणि ${bFirst} — शुभविवाह निमंत्रण`;
+    }
     activeCleanup = mountInteractivePatrika(pageRoot, {
       tpl,
       data: custom,
@@ -240,13 +248,19 @@ function route() {
       initiallyOpen: params.open === '1'
     });
   } else if (path === '/create') {
+    document.title = 'मंगलपत्रिका — डिजिटल भारतीय लग्नपत्रिका | MangalPatrika';
     renderCreateStudioPage(pageRoot, params);
-  } else if (path === '/dashboard') {
-    renderDashboardPage(pageRoot);
-  } else if (path === '/pricing') {
-    renderPricingPage(pageRoot);
   } else {
-    renderHomePage(pageRoot);
+    document.title = 'मंगलपत्रिका — डिजिटल भारतीय लग्नपत्रिका | MangalPatrika';
+    if (path === '/' || path === '') {
+      renderHomePage(pageRoot);
+    } else if (path === '/dashboard') {
+      renderDashboardPage(pageRoot);
+    } else if (path === '/pricing') {
+      renderPricingPage(pageRoot);
+    } else {
+      renderHomePage(pageRoot);
+    }
   }
 }
 
