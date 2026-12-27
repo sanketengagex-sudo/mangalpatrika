@@ -1,0 +1,259 @@
+// Persistent Client Store for मंगलपत्रिका (Custom Invitation, Guests, RSVPs & Wishes)
+import { getTemplateBySlug } from './templates-data.js';
+
+const STORAGE_KEY = 'mangalpatrika_state_v2';
+
+const DEFAULT_GUESTS = [
+  { id: 'g1', name: 'श्री. अनिल देशपांडे परिवार', phone: '+91 98220 11223', status: 'confirmed', count: 4, event: 'सर्व विधी (All)', note: 'हळद आणि लग्नाला उपस्थित राहणार!' },
+  { id: 'g2', name: 'सौ. स्वाती व श्री. राहुल पटवर्धन', phone: '+91 98230 44556', status: 'confirmed', count: 2, event: 'मुख्य मुहूर्त', note: 'खूप खूप शुभेच्छा!' },
+  { id: 'g3', name: 'डॉ. समीर मोरे आणि परिवार', phone: '+91 97650 77889', status: 'pending', count: 3, event: 'रिसेप्शन', note: '' },
+  { id: 'g4', name: 'नेहा कुलकर्णी व फ्रेंड्स', phone: '+91 98900 33221', status: 'confirmed', count: 3, event: 'संगीत व लग्न', note: 'संगीत नृत्य सज्ज आहे!' }
+];
+
+const DEFAULT_WISHES = [
+  { id: 'w1', author: 'आजोबा व आजी (पुणे)', message: 'दोघांनाही दीर्घायुष्य, आरोग्य आणि अखंड सौभाग्याचे खूप खूप आशीर्वाद! शुभमंगलम्! 🙏🌸', time: '२ तासांपूर्वी' },
+  { id: 'w2', author: 'रोहन आणि स्नेहा (मुंबई)', message: 'तुमची जोडी अशीच सदा आनंदी राहो! लग्नाची खूप उत्सुकता आहे! 🎊💐', time: '५ तासांपूर्वी' },
+  { id: 'w3', author: 'मामा-मामी परिवार (नाशिक)', message: 'सप्तपदीच्या सात पावलांनी तुमच्या जीवनात आनंदाचा वर्षाव होवो! 🪷✨', time: 'काल' }
+];
+
+function buildInitialCustom(tplSlug = 'rajwada-maroon') {
+  const tpl = getTemplateBySlug(tplSlug);
+  return {
+    templateSlug: tpl.slug,
+    groomMr: tpl.sample.groomMr,
+    groomEn: tpl.sample.groomEn,
+    brideMr: tpl.sample.brideMr,
+    brideEn: tpl.sample.brideEn,
+    groomParentsMr: tpl.sample.groomParentsMr,
+    groomParentsEn: tpl.sample.groomParentsEn,
+    brideParentsMr: tpl.sample.brideParentsMr,
+    brideParentsEn: tpl.sample.brideParentsEn,
+    dateIso: tpl.sample.dateIso,
+    dateDisplayMr: tpl.sample.dateDisplayMr,
+    dateDisplayEn: tpl.sample.dateDisplayEn,
+    venueMr: tpl.sample.venueMr,
+    venueEn: tpl.sample.venueEn,
+    dressCodeMr: tpl.sample.dressCodeMr,
+    dressCodeEn: tpl.sample.dressCodeEn,
+    storyMr: tpl.sample.storyMr,
+    storyEn: tpl.sample.storyEn,
+    upiId: tpl.sample.upiId,
+    customPhotos: [],
+    customMusicName: ''
+  };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        lang: parsed.lang || 'mr',
+        theme: parsed.theme || 'light',
+        bannerDismissed: !!parsed.bannerDismissed,
+        custom: { ...buildInitialCustom(), ...(parsed.custom || {}) },
+        guests: Array.isArray(parsed.guests) && parsed.guests.length ? parsed.guests : DEFAULT_GUESTS,
+        wishes: Array.isArray(parsed.wishes) && parsed.wishes.length ? parsed.wishes : DEFAULT_WISHES
+      };
+    }
+  } catch (_) {}
+
+  return {
+    lang: 'mr',
+    theme: 'light',
+    bannerDismissed: false,
+    custom: buildInitialCustom(),
+    guests: DEFAULT_GUESTS,
+    wishes: DEFAULT_WISHES
+  };
+}
+
+class Store {
+  constructor() {
+    this.state = loadState();
+    this.listeners = new Set();
+  }
+
+  save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+    } catch (_) {}
+  }
+
+  subscribe(fn) {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+
+  notify() {
+    this.save();
+    this.listeners.forEach((fn) => fn(this.state));
+  }
+
+  setLang(lang) {
+    this.state.lang = lang;
+    document.documentElement.lang = lang === 'en' ? 'en' : 'mr';
+    this.notify();
+  }
+
+  toggleTheme() {
+    this.state.theme = this.state.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', this.state.theme);
+    this.notify();
+  }
+
+  dismissBanner() {
+    this.state.bannerDismissed = true;
+    this.notify();
+  }
+
+  updateCustom(patch) {
+    this.state.custom = { ...this.state.custom, ...patch };
+    this.notify();
+  }
+
+  applyTemplateToCustom(slug) {
+    const tpl = getTemplateBySlug(slug);
+    this.state.custom.templateSlug = tpl.slug;
+    this.notify();
+  }
+
+  resetCustomFromTemplate(slug) {
+    this.state.custom = buildInitialCustom(slug);
+    this.notify();
+  }
+
+  addGuest(guest) {
+    const entry = {
+      id: 'g-' + Date.now(),
+      name: guest.name.trim(),
+      phone: guest.phone || '',
+      status: guest.status || 'pending',
+      count: Number(guest.count) || 2,
+      event: guest.event || 'सर्व विधी',
+      note: guest.note || ''
+    };
+    this.state.guests.unshift(entry);
+    this.notify();
+    return entry;
+  }
+
+  submitRsvp(rsvp) {
+    const existing = this.state.guests.find(
+      (g) => g.name.toLowerCase() === rsvp.name.trim().toLowerCase()
+    );
+    if (existing) {
+      existing.status = rsvp.status;
+      existing.count = Number(rsvp.count) || 1;
+      existing.event = rsvp.event;
+      existing.note = rsvp.note;
+    } else {
+      this.state.guests.unshift({
+        id: 'g-' + Date.now(),
+        name: rsvp.name.trim(),
+        phone: rsvp.phone || '',
+        status: rsvp.status,
+        count: Number(rsvp.count) || 1,
+        event: rsvp.event,
+        note: rsvp.note
+      });
+    }
+    this.notify();
+  }
+
+  deleteGuest(id) {
+    this.state.guests = this.state.guests.filter((g) => g.id !== id);
+    this.notify();
+  }
+
+  addWish(author, message) {
+    this.state.wishes.unshift({
+      id: 'w-' + Date.now(),
+      author: author.trim() || 'शुभेच्छुक',
+      message: message.trim(),
+      time: this.state.lang === 'en' ? 'Just now' : 'आत्ताच'
+    });
+    this.notify();
+  }
+}
+
+export const store = new Store();
+
+// UTF-8 safe URL payload encoder/decoder so shared GitHub Pages links carry custom details across devices
+export function encodeSharePayload(custom) {
+  try {
+    const slim = {
+      t: custom.templateSlug,
+      gm: custom.groomMr,
+      ge: custom.groomEn,
+      bm: custom.brideMr,
+      be: custom.brideEn,
+      gpm: custom.groomParentsMr,
+      gpe: custom.groomParentsEn,
+      bpm: custom.brideParentsMr,
+      bpe: custom.brideParentsEn,
+      d: custom.dateIso,
+      vm: custom.venueMr,
+      ve: custom.venueEn,
+      dm: custom.dressCodeMr,
+      de: custom.dressCodeEn,
+      sm: custom.storyMr,
+      se: custom.storyEn,
+      u: custom.upiId
+    };
+    const bytes = new TextEncoder().encode(JSON.stringify(slim));
+    let bin = '';
+    bytes.forEach((b) => { bin += String.fromCharCode(b); });
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  } catch {
+    return '';
+  }
+}
+
+export function decodeSharePayload(encoded) {
+  try {
+    const b64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+    const pad = b64.length % 4 ? '='.repeat(4 - (b64.length % 4)) : '';
+    const bin = atob(b64 + pad);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const slim = JSON.parse(new TextDecoder().decode(bytes));
+    return {
+      templateSlug: slim.t,
+      groomMr: slim.gm,
+      groomEn: slim.ge,
+      brideMr: slim.bm,
+      brideEn: slim.be,
+      groomParentsMr: slim.gpm,
+      groomParentsEn: slim.gpe,
+      brideParentsMr: slim.bpm,
+      brideParentsEn: slim.bpe,
+      dateIso: slim.d,
+      venueMr: slim.vm,
+      venueEn: slim.ve,
+      dressCodeMr: slim.dm,
+      dressCodeEn: slim.de,
+      storyMr: slim.sm,
+      storyEn: slim.se,
+      upiId: slim.u
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function showToast(msg) {
+  const root = document.getElementById('toast-root');
+  if (!root) return;
+  const el = document.createElement('div');
+  el.className = 'toast-item';
+  el.textContent = msg;
+  root.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(-8px)';
+    el.style.transition = 'all 0.25s ease';
+    setTimeout(() => el.remove(), 260);
+  }, 3200);
+}

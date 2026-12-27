@@ -1,0 +1,376 @@
+// Live Split-Screen Indian Wedding Invitation Customizer Studio (with Full Names + Music Upload)
+import { TEMPLATES, getTemplateBySlug } from '../templates-data.js';
+import { renderTemplateMiniArtwork } from '../components/invitation-renderer.js';
+import { generateWhatsAppInvite } from '../ai-wishes.js';
+import { saveCustomMusic, loadCustomMusic, clearCustomMusic } from '../music-storage.js';
+import { patrikaAudio } from '../audio.js';
+import { store, showToast, encodeSharePayload } from '../store.js';
+
+export function renderCreateStudioPage(container, queryParams = {}) {
+  const lang = store.state.lang;
+  if (queryParams.template) {
+    store.applyTemplateToCustom(queryParams.template);
+  }
+
+  function updateLivePreview() {
+    const c = store.state.custom;
+    const tpl = getTemplateBySlug(c.templateSlug);
+    const previewEl = container.querySelector('#studio-phone-preview');
+    if (previewEl) {
+      previewEl.innerHTML = renderTemplateMiniArtwork(tpl, c, lang, false);
+    }
+    const badgeEl = container.querySelector('#studio-preview-badge');
+    if (badgeEl) {
+      badgeEl.textContent = `${lang === 'en' ? tpl.nameEn : tpl.nameMr} • ${lang === 'en' ? 'Live Preview' : 'थेट नमुना'}`;
+    }
+  }
+
+  const c = store.state.custom;
+  const activeTpl = getTemplateBySlug(c.templateSlug);
+  const customInviteUrl = `${window.location.origin}${window.location.pathname}#/invite/custom`;
+
+  container.innerHTML = `
+    <section class="section" style="padding-top:2rem;">
+      <div class="container">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1.5rem;">
+          <div>
+            <span class="badge badge-primary" style="margin-bottom:0.4rem;">✨ Live Studio</span>
+            <h1 class="section-title" style="text-align:left;margin:0;font-size:clamp(1.5rem,3vw,2.1rem);">
+              ${lang === 'en' ? 'Customize Your MangalPatrika' : 'तुमची मंगलपत्रिका तयार करा'}
+            </h1>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:0.65rem;">
+            <a href="#/invite/custom" class="btn btn-royal">👁️ ${lang === 'en' ? 'Open Full Live Patrika' : 'पूर्ण लाइव्ह पत्रिका उघडा'}</a>
+            <button type="button" id="studio-copy-wa" class="btn btn-primary">💬 ${lang === 'en' ? 'Copy WhatsApp Invite' : 'WhatsApp निमंत्रण कॉपी करा'}</button>
+          </div>
+        </div>
+
+        <div class="studio-layout">
+          <!-- Left: Form Controls -->
+          <div class="studio-panel">
+            <!-- 1. Instant Template Switcher -->
+            <div style="margin-bottom:1.5rem;">
+              <label class="form-label" style="display:block;margin-bottom:0.5rem;">
+                🎨 ${lang === 'en' ? 'Switch Template Design (Zero-Retype!)' : 'टेम्पलेट डिझाइन निवडा (माहिती तशीच राहील!)'}
+              </label>
+              <div class="filter-chips" id="studio-tpl-chips">
+                ${TEMPLATES.map((tItem) => `
+                  <button type="button" class="filter-chip ${tItem.slug === c.templateSlug ? 'active' : ''}" data-slug="${tItem.slug}">
+                    ${lang === 'en' ? tItem.nameEn : tItem.nameMr}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- 2. Full Bride & Groom Names (Never short names!) -->
+            <h3 style="margin:0 0 0.75rem;font-size:1rem;color:var(--mp-primary);">
+              💑 ${lang === 'en' ? '1. Bride & Groom Full Names' : '१. वर व वधूचे पूर्ण नाव'}
+            </h3>
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label class="form-label">वराचे पूर्ण नाव (मराठी)</label>
+                <input type="text" data-field="groomMr" class="form-input" value="${c.groomMr}" placeholder="उदा. आदित्य राजेश देशमुख" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">वधूचे पूर्ण नाव (मराठी)</label>
+                <input type="text" data-field="brideMr" class="form-input" value="${c.brideMr}" placeholder="उदा. प्रिया विवेक कुलकर्णी" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Groom Full Name (English)</label>
+                <input type="text" data-field="groomEn" class="form-input" value="${c.groomEn}" placeholder="e.g. Aditya Rajesh Deshmukh" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Bride Full Name (English)</label>
+                <input type="text" data-field="brideEn" class="form-input" value="${c.brideEn}" placeholder="e.g. Priya Vivek Kulkarni" />
+              </div>
+            </div>
+
+            <!-- 3. Family Inviters -->
+            <h3 style="margin:1rem 0 0.75rem;font-size:1rem;color:var(--mp-primary);">
+              🙏 ${lang === 'en' ? '2. Parents & Family Inviters' : '२. आई-वडील व निमंत्रक'}
+            </h3>
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label class="form-label">वर पक्ष (मराठी)</label>
+                <input type="text" data-field="groomParentsMr" class="form-input" value="${c.groomParentsMr}" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">वधू पक्ष (मराठी)</label>
+                <input type="text" data-field="brideParentsMr" class="form-input" value="${c.brideParentsMr}" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Groom Parents (English)</label>
+                <input type="text" data-field="groomParentsEn" class="form-input" value="${c.groomParentsEn}" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Bride Parents (English)</label>
+                <input type="text" data-field="brideParentsEn" class="form-input" value="${c.brideParentsEn}" />
+              </div>
+            </div>
+
+            <!-- 4. Muhurat & Venue -->
+            <h3 style="margin:1rem 0 0.75rem;font-size:1rem;color:var(--mp-primary);">
+              📅 ${lang === 'en' ? '3. Muhurat, Venue & UPI Aher' : '३. शुभ मुहूर्त, स्थळ आणि UPI अहेर'}
+            </h3>
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label class="form-label">शुभ मुहूर्त तारीख व वेळ (मराठी)</label>
+                <input type="text" data-field="dateDisplayMr" class="form-input" value="${c.dateDisplayMr}" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Wedding Date & Time (English)</label>
+                <input type="text" data-field="dateDisplayEn" class="form-input" value="${c.dateDisplayEn}" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Countdown Date (ISO)</label>
+                <input type="datetime-local" data-field="dateIso" class="form-input" value="${(c.dateIso || '2027-02-01T10:00').slice(0, 16)}" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">UPI ID (डिजिटल अहेर साठी)</label>
+                <input type="text" data-field="upiId" class="form-input" value="${c.upiId}" placeholder="name@okicici" />
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label class="form-label">विवाह स्थळ (मराठी)</label>
+                <input type="text" data-field="venueMr" class="form-input" value="${c.venueMr}" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Venue Address (English)</label>
+                <input type="text" data-field="venueEn" class="form-input" value="${c.venueEn}" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">पोशाख / Dress Code (मराठी)</label>
+              <input type="text" data-field="dressCodeMr" class="form-input" value="${c.dressCodeMr}" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">स्नेहसंदेश / Story (मराठी)</label>
+              <textarea data-field="storyMr" class="form-textarea" rows="2">${c.storyMr}</textarea>
+            </div>
+
+            <!-- 5. Upload Background Music (MP3 / WAV / M4A) -->
+            <div class="form-group" style="margin-top:0.85rem;padding:1rem;border-radius:12px;background:var(--mp-bg-100);border:1px dashed var(--mp-border);">
+              <label class="form-label" style="color:var(--mp-primary);font-size:0.9rem;">
+                🎵 ${lang === 'en' ? '4. Upload Wedding Background Music (MP3 / WAV / M4A)' : '४. लग्नपत्रिकेसाठी आवडते संगीत अपलोड करा'}
+              </label>
+              <input type="file" id="studio-music-upload" accept="audio/*" class="form-input" style="margin-top:0.35rem;" />
+              <div id="studio-music-status" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem;margin-top:0.55rem;">
+                <small class="text-muted" id="studio-music-label">
+                  ${c.customMusicName
+                    ? `🎶 ${lang === 'en' ? 'Selected:' : 'निवडलेले संगीत:'} ${c.customMusicName}`
+                    : (lang === 'en' ? 'Using built-in Shehnai chimes (or upload your own song)' : 'सध्या अंगभूत मंगल संगीत चालू आहे (किंवा स्वतःचे गाणे निवडा)')}
+                </small>
+                <div style="display:flex;gap:0.4rem;">
+                  <button type="button" id="studio-music-test" class="btn btn-outline btn-sm">▶ ${lang === 'en' ? 'Test Play' : 'ऐकून पहा'}</button>
+                  <button type="button" id="studio-music-clear" class="btn btn-ghost btn-sm" style="display:${c.customMusicName ? 'inline-flex' : 'none'};">✕ ${lang === 'en' ? 'Remove' : 'काढून टाका'}</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 6. Optional Custom Photo Upload (Up to 9 Photos) -->
+            <div class="form-group" style="margin-top:0.75rem;padding:1rem;border-radius:12px;background:var(--mp-bg-100);border:1px dashed var(--mp-border);">
+              <label class="form-label" style="color:var(--mp-primary);font-size:0.9rem;">
+                📸 ${lang === 'en' ? '5. Photo Gallery (Upload up to 9 Photos)' : '५. फोटो गॅलरी (कमाल ९ फोटो अपलोड करा)'}
+              </label>
+              <input type="file" id="studio-photo-upload" accept="image/*" multiple class="form-input" style="margin-top:0.35rem;" />
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.45rem;">
+                <small class="text-muted">
+                  ${c.customPhotos?.length
+                    ? (lang === 'en' ? `${c.customPhotos.length} / 9 photos uploaded` : `${c.customPhotos.length} / ९ फोटो अपलोड केले`)
+                    : (lang === 'en' ? 'Using 9 illustrated ceremony cards by default' : 'सध्या ९ सुंदर समारंभ कार्ड्स गॅलरीत आहेत')}
+                </small>
+                ${c.customPhotos?.length ? `<button type="button" id="studio-clear-photos" class="btn btn-ghost btn-sm">${lang === 'en' ? 'Clear All' : 'सर्व काढा'}</button>` : ''}
+              </div>
+              ${c.customPhotos?.length ? `
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:0.45rem;margin-top:0.65rem;">
+                  ${c.customPhotos.map((src, i) => `
+                    <div style="position:relative;aspect-ratio:1/1;border-radius:8px;overflow:hidden;border:1px solid var(--mp-border);">
+                      <img src="${src}" alt="Photo ${i + 1}" style="width:100%;height:100%;object-fit:cover;" />
+                      <button type="button" data-del-photo="${i}" aria-label="Remove photo" style="position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;border:none;background:rgba(0,0,0,0.72);color:#fff;font-size:11px;line-height:1;cursor:pointer;">×</button>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+
+            <div style="margin-top:1.25rem;display:flex;flex-wrap:wrap;gap:0.75rem;">
+              <a href="#/invite/custom" class="btn btn-primary">✨ ${lang === 'en' ? 'Launch My Patrika' : 'माझी मंगलपत्रिका पहा'}</a>
+              <button type="button" id="studio-load-sample" class="btn btn-outline btn-sm">↺ ${lang === 'en' ? 'Load Template Sample Text' : 'टेम्पलेट नमुना मजकूर भरा'}</button>
+            </div>
+          </div>
+
+          <!-- Right: Sticky Live Mobile Preview -->
+          <div class="studio-preview-sticky" style="text-align:center;">
+            <div style="margin-bottom:0.75rem;">
+              <span id="studio-preview-badge" class="badge badge-gold">${lang === 'en' ? activeTpl.nameEn : activeTpl.nameMr} • Live Preview</span>
+            </div>
+            <div class="phone-frame" style="width:290px;max-width:100%;height:540px;margin:0 auto;transform:none;">
+              <div class="phone-notch"></div>
+              <div class="phone-screen" id="studio-phone-preview" style="overflow-y:auto;"></div>
+            </div>
+            <p class="text-muted" style="font-size:0.8rem;margin-top:0.75rem;">
+              ${lang === 'en' ? 'Changes save automatically in your browser.' : 'सर्व बदल आपोआप सेव्ह होत आहेत.'}
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  `;
+
+  updateLivePreview();
+
+  // Check IndexedDB for persisted uploaded music
+  loadCustomMusic().then((rec) => {
+    const lbl = container.querySelector('#studio-music-label');
+    const clr = container.querySelector('#studio-music-clear');
+    if (rec && rec.name) {
+      store.updateCustom({ customMusicName: rec.name });
+      if (lbl) lbl.textContent = `🎶 Uploaded: ${rec.name}`;
+      if (clr) clr.style.display = 'inline-flex';
+    }
+  });
+
+  // Bind all form inputs for instant live preview
+  container.querySelectorAll('[data-field]').forEach((el) => {
+    el.addEventListener('input', (e) => {
+      const field = e.target.dataset.field;
+      store.updateCustom({ [field]: e.target.value });
+      updateLivePreview();
+    });
+  });
+
+  // Template chips
+  const chips = container.querySelectorAll('#studio-tpl-chips .filter-chip');
+  chips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const slug = chip.dataset.slug;
+      store.applyTemplateToCustom(slug);
+      chips.forEach((ch) => ch.classList.remove('active'));
+      chip.classList.add('active');
+      updateLivePreview();
+      showToast(lang === 'en' ? 'Design switched without losing text!' : 'माहिती न बदलता डिझाइन बदलले!');
+    });
+  });
+
+  // Music Upload
+  container.querySelector('#studio-music-upload')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      await saveCustomMusic(file);
+      await patrikaAudio.syncCustomTrack();
+      store.updateCustom({ customMusicName: file.name });
+      const lbl = container.querySelector('#studio-music-label');
+      const clr = container.querySelector('#studio-music-clear');
+      if (lbl) lbl.textContent = `🎶 Uploaded: ${file.name}`;
+      if (clr) clr.style.display = 'inline-flex';
+      showToast(`संगीत अपलोड झाले: ${file.name} 🎵`);
+    } catch (err) {
+      showToast('संगीत अपलोड करण्यात अडचण आली. कृपया लहान MP3 फाइल निवडा.');
+    }
+  });
+
+  container.querySelector('#studio-music-test')?.addEventListener('click', async (e) => {
+    const playing = await patrikaAudio.toggle();
+    e.target.textContent = playing ? (lang === 'en' ? '⏸ Pause' : '⏸ थांबवा') : (lang === 'en' ? '▶ Test Play' : '▶ ऐकून पहा');
+  });
+
+  container.querySelector('#studio-music-clear')?.addEventListener('click', async () => {
+    patrikaAudio.stop();
+    await clearCustomMusic();
+    await patrikaAudio.syncCustomTrack();
+    store.updateCustom({ customMusicName: '' });
+    const lbl = container.querySelector('#studio-music-label');
+    const clr = container.querySelector('#studio-music-clear');
+    if (lbl) lbl.textContent = lang === 'en' ? 'Using built-in Shehnai chimes' : 'अंगभूत मंगल संगीत वापरले जात आहे';
+    if (clr) clr.style.display = 'none';
+    showToast('कस्टम संगीत काढले गेले.');
+  });
+
+  // Reset from current template sample
+  container.querySelector('#studio-load-sample')?.addEventListener('click', () => {
+    store.resetCustomFromTemplate(store.state.custom.templateSlug);
+    renderCreateStudioPage(container);
+    showToast(lang === 'en' ? 'Template sample loaded!' : 'नमुना माहिती भरली गेली!');
+  });
+
+  // Photo upload (up to 9 photos, compressed cleanly so localStorage never overflows)
+  function compressImageFile(file) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 900;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            if (width >= height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/jpeg', 0.8));
+        };
+        img.onerror = () => resolve(reader.result);
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  container.querySelector('#studio-photo-upload')?.addEventListener('change', (e) => {
+    const existing = Array.isArray(store.state.custom.customPhotos) ? store.state.custom.customPhotos : [];
+    const remainingSlots = Math.max(0, 9 - existing.length);
+    const files = Array.from(e.target.files || []).slice(0, remainingSlots || 9);
+    if (!files.length) return;
+    Promise.all(files.map(compressImageFile)).then((imgs) => {
+      const merged = (remainingSlots > 0 ? [...existing, ...imgs] : imgs).slice(0, 9);
+      store.updateCustom({ customPhotos: merged });
+      showToast(lang === 'en' ? `${merged.length} / 9 gallery photos saved!` : `${merged.length} / ९ फोटो गॅलरीत जोडले गेले! 📸`);
+      renderCreateStudioPage(container);
+    });
+  });
+
+  container.querySelectorAll('[data-del-photo]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.delPhoto);
+      const next = (store.state.custom.customPhotos || []).filter((_, i) => i !== idx);
+      store.updateCustom({ customPhotos: next });
+      renderCreateStudioPage(container);
+    });
+  });
+
+  container.querySelector('#studio-clear-photos')?.addEventListener('click', () => {
+    store.updateCustom({ customPhotos: [] });
+    renderCreateStudioPage(container);
+  });
+
+  // Copy WhatsApp Message with shareable URL-encoded payload
+  container.querySelector('#studio-copy-wa')?.addEventListener('click', () => {
+    const cur = store.state.custom;
+    const encoded = encodeSharePayload(cur);
+    const shareUrl = `${window.location.origin}${window.location.pathname}#/invite/custom${encoded ? `?d=${encoded}` : ''}`;
+    const msg = generateWhatsAppInvite({
+      lang,
+      groom: lang === 'en' ? cur.groomEn : cur.groomMr,
+      bride: lang === 'en' ? cur.brideEn : cur.brideMr,
+      dateText: lang === 'en' ? cur.dateDisplayEn : cur.dateDisplayMr,
+      venue: lang === 'en' ? cur.venueEn : cur.venueMr,
+      inviteUrl: shareUrl
+    });
+    navigator.clipboard?.writeText(msg);
+    showToast(lang === 'en' ? 'Shareable WhatsApp invite copied!' : 'शेअर करण्यायोग्य WhatsApp निमंत्रण कॉपी झाले! 💬');
+  });
+}

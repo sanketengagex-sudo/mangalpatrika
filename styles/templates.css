@@ -1,0 +1,858 @@
+/* ==========================================================================
+   मंगलपत्रिका — Photo 1 (Gate) & Photo 2 (Full Scroll) Architecture Styles
+   ========================================================================== */
+
+/* ---------- STAGE 1 (PHOTO 1): Closed Gate ---------- */
+.patrika-gate {
+  min-height: calc(100vh - 66px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem 5rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.petals-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.petal-particle {
+  position: absolute;
+  top: -10%;
+  opacity: 0.52;
+  animation: petalFall linear infinite;
+}
+
+@keyframes petalFall {
+  0% { transform: translateY(-5vh) translateX(0) rotate(0deg); opacity: 0; }
+  14% { opacity: 0.68; }
+  86% { opacity: 0.68; }
+  100% { transform: translateY(105vh) translateX(38px) rotate(320deg); opacity: 0; }
+}
+
+@keyframes mgFloat {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-7px) rotate(1.5deg); }
+}
+
+.animate-mg-float {
+  animation: mgFloat 4.8s ease-in-out infinite;
+}
+
+/* Exact Horizontal Ivory Card matching Photo 1 */
+.gate-photo1-card {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  max-width: 680px;
+  background: #fcf6ee;
+  color: var(--tpl-primary, #511419);
+  border-radius: 10px;
+  padding: 2.8rem 3.8rem 3rem;
+  text-align: center;
+  box-shadow: 0 26px 65px rgba(15, 3, 6, 0.45);
+  overflow: hidden;
+}
+
+@media (max-width: 540px) {
+  .gate-photo1-card {
+    padding: 2rem 1.4rem 2.2rem;
+  }
+}
+
+.gate-spray-left,
+.gate-spray-right {
+  position: absolute;
+  top: 14px;
+  width: 146px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.gate-spray-left { left: -6px; }
+.gate-spray-right { right: -6px; }
+
+@media (max-width: 540px) {
+  .gate-spray-left, .gate-spray-right {
+    width: 76px;
+    opacity: 0.85;
+  }
+}
+
+.gate-heart-emblem {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: var(--tpl-primary, #511419);
+  color: #ffffff;
+  margin: 0 auto 1.15rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.6rem;
+  box-shadow: 0 8px 18px rgba(81, 20, 25, 0.35);
+}
+
+.gate-names-stack {
+  font-family: 'Viaoda Libre', 'Tiro Devanagari Marathi', var(--font-editorial);
+  font-size: clamp(2.1rem, 4.8vw, 2.95rem);
+  font-weight: 400;
+  line-height: 1.18;
+  color: var(--tpl-primary, #511419);
+  margin: 0 auto;
+  position: relative;
+  z-index: 2;
+}
+
+.gate-amp {
+  display: block;
+  font-size: 1.15rem;
+  margin: 0.15rem 0;
+  font-style: italic;
+}
+
+.gate-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  margin: 0.95rem auto;
+  max-width: 165px;
+  position: relative;
+  z-index: 2;
+}
+
+.gate-divider-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(81, 20, 25, 0.45), transparent);
+}
+
+.gate-date-line {
+  font-family: 'Viaoda Libre', 'Tiro Devanagari Marathi', var(--font-editorial);
+  font-size: 1.2rem;
+  color: var(--tpl-primary, #511419);
+  margin: 0 0 0.65rem;
+  position: relative;
+  z-index: 2;
+}
+
+.gate-invite-line {
+  font-family: 'Viaoda Libre', 'Tiro Devanagari Marathi', var(--font-editorial);
+  font-size: 1.16rem;
+  color: var(--tpl-primary, #511419);
+  margin: 0 0 1.4rem;
+  opacity: 0.92;
+  position: relative;
+  z-index: 2;
+}
+
+.gate-open-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 142px;
+  padding: 0.75rem 2.25rem;
+  border-radius: 9999px;
+  border: none;
+  background: var(--tpl-primary, #511419);
+  color: #ffffff;
+  font-family: 'Viaoda Libre', 'Tiro Devanagari Marathi', var(--font-editorial);
+  font-size: 1.16rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 10px 22px rgba(81, 20, 25, 0.32);
+  transition: transform 0.2s ease, filter 0.2s ease;
+  position: relative;
+  z-index: 2;
+}
+
+.gate-open-pill:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.1);
+}
+
+/* ---------- STAGE 2 (PHOTO 2): Exact 480px Parchment Scroll + Architectural Etching ---------- */
+.patrika-wrapper {
+  padding: 0 0 4rem;
+  min-height: 100vh;
+  background: #ede4d6;
+  color: var(--tpl-ink, #3a1418);
+  position: relative;
+}
+
+.patrika-arch-canvas {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 2.1rem 1rem 3rem;
+  position: relative;
+  background-color: var(--tpl-bg, #faf4ea);
+  border-left: 1px solid rgba(130, 100, 75, 0.18);
+  border-right: 1px solid rgba(130, 100, 75, 0.18);
+  box-shadow: 0 0 45px rgba(45, 20, 15, 0.08);
+  overflow: hidden;
+}
+
+.patrika-watermark-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.085;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 420'%3E%3Cg fill='none' stroke='%237a5b47' stroke-width='1.1'%3E%3Cpath d='M20 380 L460 380 M40 380 L40 180 L110 140 L110 380 M370 380 L370 140 L440 180 L440 380'/%3E%3Cpath d='M120 380 L120 120 L240 45 L360 120 L360 380'/%3E%3Cpath d='M175 380 L175 210 C175 155 305 155 305 210 L305 380'/%3E%3Ccircle cx='240' cy='115' r='22'/%3E%3Cpath d='M65 220 L65 380 M90 220 L90 380 M145 200 L145 380 M335 200 L335 380 M390 220 L390 380 M415 220 L415 380'/%3E%3Cpath d='M110 140 L370 140 M120 120 L360 120'/%3E%3Cpath d='M240 20 L240 45 M225 45 L255 45'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: repeat-y;
+  background-size: 100% 420px;
+  background-position: top center;
+}
+
+.patrika-arch-inner {
+  position: relative;
+  z-index: 2;
+}
+
+/* Open Envelope + Back Flap + Tilted Polaroid + Floral Spray (Exact Photo 2 Top) */
+.p2-envelope-hero {
+  text-align: center;
+  margin-bottom: 1.85rem;
+}
+
+.p2-save-date-label {
+  font-family: 'Viaoda Libre', var(--font-editorial);
+  font-size: 0.78rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--tpl-primary, #511419);
+  opacity: 0.88;
+}
+
+.p2-envelope-stage {
+  position: relative;
+  width: 246px;
+  height: 236px;
+  margin: 0.85rem auto 1.15rem;
+}
+
+/* Pointed dark burgundy back flap rising behind photo */
+.p2-envelope-backflap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 48px;
+  height: 186px;
+  background: linear-gradient(180deg, #3c0a10 0%, #511419 100%);
+  clip-path: polygon(50% 0%, 100% 38%, 100% 100%, 0% 100%, 0% 38%);
+  border-radius: 0 0 8px 8px;
+  z-index: 1;
+  box-shadow: 0 18px 34px rgba(34, 8, 12, 0.28);
+}
+
+.p2-polaroid {
+  position: absolute;
+  top: 10px;
+  right: 16px;
+  width: 146px;
+  background: #ffffff;
+  padding: 6px 6px 20px;
+  border-radius: 2px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+  transform: rotate(7deg);
+  z-index: 2;
+}
+
+.p2-envelope-floral {
+  position: absolute;
+  left: -14px;
+  top: 12px;
+  width: 106px;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.p2-envelope-pocket {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  height: 118px;
+  background: linear-gradient(160deg, var(--tpl-primary, #511419), #3a0a10);
+  border-radius: 2px 2px 8px 8px;
+  z-index: 4;
+  clip-path: polygon(0 0, 50% 45%, 100% 0, 100% 100%, 0 100%);
+  box-shadow: inset 0 2px 8px rgba(255, 255, 255, 0.08);
+}
+
+.p2-gold-seal {
+  position: absolute;
+  left: 50%;
+  bottom: 50px;
+  transform: translateX(-50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #f0d78c, #b48228);
+  border: 2px solid #f7e4a8;
+  color: #511419;
+  font-size: 0.92rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 5;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.p2-hero-names {
+  font-family: 'Viaoda Libre', 'Tiro Devanagari Marathi', var(--font-editorial);
+  font-size: clamp(1.75rem, 5vw, 2.15rem);
+  font-weight: 400;
+  color: var(--tpl-primary, #511419);
+  line-height: 1.15;
+  margin: 0.35rem 0 0;
+}
+
+/* Dark Burgundy Content Cards (Exact 360px proportion inside 480px canvas) */
+.dark-info-card {
+  position: relative;
+  max-width: 365px;
+  margin: 1.75rem auto 2.35rem;
+  background: var(--tpl-card-dark, #511419);
+  color: #fcf4ea;
+  border-radius: 6px;
+  padding: 1.9rem 1.35rem;
+  text-align: center;
+  box-shadow: 0 18px 40px rgba(34, 8, 12, 0.28);
+}
+
+.spray-overlap-right {
+  position: absolute;
+  right: -52px;
+  top: 22%;
+  width: 112px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.spray-overlap-left {
+  position: absolute;
+  left: -52px;
+  top: 24%;
+  width: 112px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+@media (max-width: 479px) {
+  .spray-overlap-right { right: -26px; width: 82px; }
+  .spray-overlap-left { left: -26px; width: 82px; }
+}
+
+.p2-card-kicker {
+  font-family: 'Viaoda Libre', 'Tiro Devanagari Marathi', var(--font-editorial);
+  font-size: 0.85rem;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.92;
+  margin-bottom: 0.9rem;
+}
+
+.p2-parents-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  font-size: 0.74rem;
+  line-height: 1.4;
+  margin-bottom: 1.25rem;
+}
+
+.p2-date-lockup {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  margin: 0.55rem auto;
+}
+
+.p2-date-day {
+  font-family: 'Viaoda Libre', var(--font-editorial);
+  font-size: 2.35rem;
+  font-weight: 400;
+  line-height: 1;
+  padding-right: 0.85rem;
+  border-right: 1px solid rgba(252, 244, 234, 0.45);
+}
+
+/* 5-Card 3D Coverflow Photo Gallery Strip matching Photo 2 */
+.coverflow-section {
+  text-align: center;
+  margin: 2.35rem auto;
+}
+
+.coverflow-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  perspective: 950px;
+  margin: 1rem auto 0.75rem;
+  overflow: hidden;
+  padding: 0.5rem 0;
+}
+
+.cf-far-card {
+  width: 54px;
+  height: 112px;
+  border-radius: 6px;
+  overflow: hidden;
+  opacity: 0.42;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.cf-far-left { transform: rotateY(36deg) scale(0.86); }
+.cf-far-right { transform: rotateY(-36deg) scale(0.86); }
+
+.cf-side-card {
+  width: 78px;
+  height: 152px;
+  border-radius: 8px;
+  overflow: hidden;
+  opacity: 0.72;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.16);
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+.cf-side-left { transform: rotateY(26deg) scale(0.92); }
+.cf-side-right { transform: rotateY(-26deg) scale(0.92); }
+
+.cf-main-card {
+  width: 192px;
+  height: 245px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #ffffff;
+  border: 2px solid #ffffff;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.24);
+  flex-shrink: 0;
+  transition: transform 0.35s ease, opacity 0.25s ease;
+}
+
+.cf-main-card.flipping {
+  transform: rotateY(85deg) scale(0.92);
+  opacity: 0.55;
+}
+
+/* Embedded Cream Calendar matching exact reference screenshot */
+.p2-calendar-box {
+  background: #f4efe4;
+  color: var(--tpl-primary, #511419);
+  border-radius: 12px;
+  padding: 1.35rem 1.2rem 1.15rem;
+  margin: 1.15rem auto;
+  max-width: 340px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+}
+
+.p2-cal-title {
+  font-family: 'Great Vibes', 'Tiro Devanagari Marathi', var(--font-script);
+  font-size: 1.72rem;
+  font-weight: 400;
+  color: var(--tpl-primary, #511419);
+  margin: 0 0 0.75rem;
+  line-height: 1.2;
+}
+
+.cal-head-row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  font-family: var(--font-editorial);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--tpl-primary, #511419);
+  border-top: 1px solid rgba(81, 20, 25, 0.22);
+  border-bottom: 2px solid var(--tpl-primary, #511419);
+  padding: 0.48rem 0;
+  margin-bottom: 0.65rem;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.42rem 0.15rem;
+  text-align: center;
+  align-items: center;
+  font-family: var(--font-editorial);
+  font-size: 0.96rem;
+  font-weight: 500;
+  color: var(--tpl-primary, #511419);
+}
+
+.cal-cell {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.cal-heart-badge {
+  position: relative;
+  width: 32px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cal-heart-num {
+  position: relative;
+  z-index: 2;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.88rem;
+  margin-top: -2px;
+}
+
+.p2-white-pill {
+  display: inline-block;
+  padding: 0.68rem 1.6rem;
+  border-radius: 9999px;
+  background: #fdf8f0;
+  color: var(--tpl-primary, #511419);
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  border: none;
+  cursor: pointer;
+  margin-top: 0.6rem;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+}
+
+.p2-white-pill:hover {
+  transform: translateY(-1px);
+}
+
+/* Dress Code 3 Circular Color Swatches */
+.dress-swatches {
+  display: flex;
+  justify-content: center;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+}
+
+.dress-swatch-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+}
+
+/* Centered Vertical Timeline matching Photo 2 WEDDING DAY SCHEDULE */
+.p2-timeline {
+  position: relative;
+  margin: 1.25rem auto 0.25rem;
+  padding: 0.25rem 0;
+}
+
+.p2-timeline::before {
+  content: '';
+  position: absolute;
+  left: 34%;
+  top: 6px;
+  bottom: 6px;
+  width: 1px;
+  background: rgba(252, 244, 234, 0.35);
+}
+
+.p2-tl-row {
+  display: grid;
+  grid-template-columns: 30% 24px 1fr;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+  text-align: left;
+}
+
+.p2-tl-time {
+  text-align: right;
+  font-size: 0.78rem;
+  font-weight: 700;
+  opacity: 0.9;
+}
+
+.p2-tl-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fcf4ea;
+  margin: 0 auto;
+  position: relative;
+  z-index: 2;
+}
+
+.p2-tl-title {
+  font-size: 0.82rem;
+  line-height: 1.3;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* Guestbook Cream Card + Stacked Wishes */
+.guestbook-cream-card {
+  position: relative;
+  max-width: 365px;
+  margin: 1.75rem auto 1.2rem;
+  background: #fcf8f2;
+  color: #3a1418;
+  border-radius: 8px;
+  border: 1px solid rgba(81, 20, 25, 0.12);
+  padding: 1.65rem 1.35rem;
+  box-shadow: 0 14px 32px rgba(34, 8, 12, 0.1);
+}
+
+.guestbook-spray-bl {
+  position: absolute;
+  left: -38px;
+  bottom: -24px;
+  width: 96px;
+  pointer-events: none;
+}
+
+.wish-stack-list {
+  max-width: 365px;
+  margin: 0 auto 2.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.wish-card {
+  background: #fdf9f3;
+  color: #3a1418;
+  border: 1px solid rgba(81, 20, 25, 0.12);
+  border-radius: 8px;
+  padding: 0.85rem 1.05rem;
+  text-align: left;
+}
+
+.p2-venue-section {
+  text-align: center;
+  margin: 2.25rem auto;
+  max-width: 365px;
+}
+
+.p2-map-iframe {
+  width: 100%;
+  height: 210px;
+  border: 0;
+  display: block;
+}
+
+/* ---------- DESKTOP 900px SCALE-UP (matching ChungDoi md:max-w-[900px]) ---------- */
+@media (min-width: 768px) {
+  .patrika-arch-canvas {
+    max-width: 900px;
+    padding: 3.25rem 2.5rem 4rem;
+  }
+
+  .p2-save-date-label {
+    font-size: 0.95rem;
+    letter-spacing: 0.2em;
+  }
+
+  .p2-envelope-stage {
+    width: 320px;
+    height: 304px;
+    margin: 1.25rem auto 1.5rem;
+  }
+
+  .p2-envelope-backflap {
+    top: 62px;
+    height: 240px;
+  }
+
+  .p2-polaroid {
+    width: 190px;
+    right: 20px;
+    top: 12px;
+    padding: 8px 8px 26px;
+  }
+
+  .p2-polaroid-img {
+    height: 162px !important;
+  }
+
+  .p2-envelope-floral {
+    width: 138px;
+    left: -20px;
+    top: 14px;
+  }
+
+  .p2-envelope-pocket {
+    height: 152px;
+  }
+
+  .p2-gold-seal {
+    width: 44px;
+    height: 44px;
+    bottom: 64px;
+    font-size: 1.15rem;
+  }
+
+  .p2-hero-names {
+    font-size: 2.85rem;
+  }
+
+  .dark-info-card {
+    max-width: 560px;
+    padding: 2.75rem 2.4rem;
+    margin: 2.4rem auto 3.2rem;
+    border-radius: 10px;
+  }
+
+  .spray-overlap-right {
+    right: -72px;
+    width: 154px;
+  }
+
+  .spray-overlap-left {
+    left: -72px;
+    width: 154px;
+  }
+
+  .p2-card-kicker {
+    font-size: 1.05rem;
+    margin-bottom: 1.2rem;
+  }
+
+  .p2-parents-grid {
+    font-size: 0.92rem;
+    gap: 1.25rem;
+    margin-bottom: 1.65rem;
+  }
+
+  .p2-date-day {
+    font-size: 3.1rem;
+    padding-right: 1.1rem;
+  }
+
+  .coverflow-section {
+    margin: 3.25rem auto;
+  }
+
+  .coverflow-stage {
+    gap: 0.75rem;
+    margin: 1.5rem auto 1.1rem;
+  }
+
+  .cf-far-card {
+    width: 96px;
+    height: 185px;
+  }
+
+  .cf-side-card {
+    width: 142px;
+    height: 252px;
+  }
+
+  .cf-main-card {
+    width: 295px;
+    height: 375px;
+    border-width: 3px;
+  }
+
+  .p2-calendar-box {
+    max-width: 430px;
+    padding: 1.75rem 1.6rem 1.45rem;
+  }
+
+  .p2-cal-title {
+    font-size: 2.15rem;
+    margin-bottom: 0.95rem;
+  }
+
+  .cal-head-row {
+    font-size: 0.98rem;
+    padding: 0.6rem 0;
+  }
+
+  .cal-grid {
+    font-size: 1.08rem;
+    gap: 0.55rem 0.25rem;
+  }
+
+  .cal-cell {
+    min-height: 38px;
+  }
+
+  .cal-heart-badge {
+    width: 38px;
+    height: 36px;
+  }
+
+  .cal-heart-num {
+    font-size: 1rem;
+  }
+
+  .p2-white-pill {
+    padding: 0.85rem 2.25rem;
+    font-size: 0.88rem;
+    margin-top: 0.85rem;
+  }
+
+  .p2-venue-section {
+    max-width: 560px;
+    margin: 2.8rem auto;
+  }
+
+  .p2-map-iframe {
+    height: 290px;
+  }
+
+  .dress-swatch-dot {
+    width: 36px;
+    height: 36px;
+  }
+
+  .p2-tl-time {
+    font-size: 0.95rem;
+  }
+
+  .p2-tl-dot {
+    width: 9px;
+    height: 9px;
+  }
+
+  .p2-tl-title {
+    font-size: 0.98rem;
+  }
+
+  .guestbook-cream-card {
+    max-width: 560px;
+    padding: 2.2rem 2rem;
+  }
+
+  .guestbook-spray-bl {
+    width: 132px;
+    left: -52px;
+    bottom: -32px;
+  }
+
+  .wish-stack-list {
+    max-width: 560px;
+    gap: 0.65rem;
+  }
+
+  .wish-card {
+    padding: 1rem 1.25rem;
+  }
+}
