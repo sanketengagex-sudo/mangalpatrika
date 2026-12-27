@@ -209,9 +209,9 @@ export function buildInvitationSlug(custom) {
   return `${g}-${b}-invitation`;
 }
 
-export function buildShareInviteUrl(custom, guestName = '') {
+export function buildShareInviteUrl(custom, guestName = '', isApproved = false) {
   const slug = buildInvitationSlug(custom);
-  const encoded = encodeSharePayload(custom);
+  const encoded = encodeSharePayload(custom, isApproved);
   const qs = [];
   if (guestName) qs.push(`guest=${encodeURIComponent(guestName)}`);
   if (encoded) qs.push(`d=${encoded}`);
@@ -219,9 +219,10 @@ export function buildShareInviteUrl(custom, guestName = '') {
 }
 
 // UTF-8 safe URL payload encoder/decoder so shared GitHub Pages links carry custom details across devices
-export function encodeSharePayload(custom) {
+export function encodeSharePayload(custom, isApproved = false) {
   try {
     const slim = {
+      ap: isApproved ? 1 : 0,
       t: custom.templateSlug,
       gm: custom.groomMr,
       ge: custom.groomEn,
@@ -260,6 +261,7 @@ export function decodeSharePayload(encoded) {
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     const slim = JSON.parse(new TextDecoder().decode(bytes));
     return {
+      approved: slim.ap === 1,
       templateSlug: slim.t,
       groomMr: slim.gm,
       groomEn: slim.ge,

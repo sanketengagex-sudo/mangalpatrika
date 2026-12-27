@@ -3,12 +3,15 @@ import { t } from './i18n.js';
 import { getBrandLogoSvg } from './svg-art.js';
 import { getTemplateBySlug } from './templates-data.js';
 import { store, decodeSharePayload } from './store.js';
+import { authOrders } from './auth-orders.js';
 import { patrikaAudio } from './audio.js';
 import { mountInteractivePatrika } from './components/invitation-renderer.js';
 import { renderHomePage } from './pages/home.js';
 import { renderTemplatesGalleryPage, renderTemplateDetailPage } from './pages/templates.js';
 import { renderCreateStudioPage } from './pages/create.js';
 import { renderDashboardPage, renderPricingPage } from './pages/dashboard.js';
+import { renderLoginPage } from './pages/login.js';
+import { renderAdminPanelPage } from './pages/admin.js';
 
 let activeCleanup = null;
 
@@ -83,16 +86,19 @@ function renderShell(currentPath) {
           <button type="button" id="mp-theme-btn" class="icon-btn" aria-label="Toggle Dark Mode" title="Theme">
             ${theme === 'dark' ? '☀️' : '🌙'}
           </button>
-          <a href="#/create" class="btn btn-primary btn-sm" style="display:none;" id="nav-create-cta">
-            ${t(lang, 'createNow')}
-          </a>
+          ${(() => {
+            const u = authOrders.getCurrentUser();
+            if (!u) {
+              return `<a href="#/login" class="btn btn-outline btn-sm">🔐 ${lang === 'en' ? 'Login' : 'लॉगिन'}</a>`;
+            }
+            return `
+              ${u.role === 'admin' ? `<a href="#/admin" class="btn btn-royal btn-sm">🛡️ Admin</a>` : ''}
+              <a href="#/login" class="btn btn-outline btn-sm" title="${u.email}">👤 ${u.name.split(' ')[0]}</a>
+            `;
+          })()}
         </div>
       </div>
     `;
-
-    // Show CTA on wider viewports via inline check
-    const cta = navEl.querySelector('#nav-create-cta');
-    if (cta && window.innerWidth >= 560) cta.style.display = 'inline-flex';
 
     navEl.querySelector('#mp-lang-btn')?.addEventListener('click', () => {
       store.setLang(lang === 'mr' ? 'en' : 'mr');
@@ -230,9 +236,48 @@ function route() {
       guestName: params.guest || '',
       initiallyOpen: params.open === '1'
     });
+  } else if (path === '/login') {
+    document.title = 'लॉगिन — मंगलपत्रिका | Login';
+    renderLoginPage(pageRoot, params.next || '');
+  } else if (path === '/admin') {
+    document.title = 'Admin Panel — मंगलपत्रिका';
+    renderAdminPanelPage(pageRoot);
   } else if (path === '/invite/custom' || path.endsWith('-invitation')) {
+    const orderById = params.oid ? authOrders.getOrderById(params.oid) : null;
+    const myOrder = orderById || authOrders.getMyLatestOrder();
     const sharedPatch = params.d ? decodeSharePayload(params.d) : null;
-    const custom = sharedPatch ? { ...store.state.custom, ...sharedPatch } : store.state.custom;
+    const isLocallyUnlocked = Boolean(myOrder && myOrder.paymentReceived && myOrder.status === 'active');
+    const isShareUnlocked = Boolean(sharedPatch && sharedPatch.approved && (!myOrder || isLocallyUnlocked));
+
+    // Gate live patrika until payment is received (unless Admin or Admin-approved share token)
+    if (!authOrders.isAdmin() && !isLocallyUnlocked && !isShareUnlocked) {
+      const l = store.state.lang;
+      pageRoot.innerHTML = `
+        <section class="section">
+          <div class="container" style="max-width:520px;text-align:center;">
+            <div class="studio-panel">
+              <div style="font-size:2.5rem;margin-bottom:0.5rem;">🔒</div>
+              <h1 class="section-title" style="font-size:1.55rem;margin-bottom:0.5rem;">
+                ${l === 'en' ? 'Patrika Activation Pending' : 'पत्रिका पेमेंट पडताळणी प्रलंबित आहे'}
+              </h1>
+              <p class="text-muted" style="font-size:0.92rem;margin-bottom:1.25rem;">
+                ${l === 'en'
+                  ? 'This wedding invitation will open live once payment is verified and approved from the Admin Panel.'
+                  : 'Admin Panel वरून पेमेंट मिळाल्याची खात्री व परवानगी दिल्यानंतर या टेम्पलेटसाठी ही लग्नपत्रिका उघडेल.'}
+              </p>
+              <div style="display:flex;flex-wrap:wrap;gap:0.7rem;justify-content:center;">
+                <a href="#/create" class="btn btn-primary">💳 ${l === 'en' ? 'Go to Studio' : 'स्टुडिओकडे जा'}</a>
+                <a href="#/login" class="btn btn-outline">🛡️ ${l === 'en' ? 'Admin Login' : 'Admin लॉगिन'}</a>
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+      return;
+    }
+
+    const baseData = orderById?.data || store.state.custom;
+    const custom = sharedPatch ? { ...baseData, ...sharedPatch } : baseData;
     const tpl = getTemplateBySlug(custom.templateSlug);
     const gFirst = (custom.groomEn || custom.groomMr || '').trim().split(/\s+/)[0];
     const bFirst = (custom.brideEn || custom.brideMr || '').trim().split(/\s+/)[0];

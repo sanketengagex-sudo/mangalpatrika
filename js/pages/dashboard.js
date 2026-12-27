@@ -1,6 +1,7 @@
 // Guest Manager, Personalized WhatsApp Link Generator, RSVP Tracker & Indian Pricing Page
 import { generateWhatsAppInvite } from '../ai-wishes.js';
 import { store, showToast, buildInvitationSlug, buildShareInviteUrl } from '../store.js';
+import { authOrders } from '../auth-orders.js';
 
 export function renderDashboardPage(container) {
   const lang = store.state.lang;
@@ -91,8 +92,8 @@ export function renderDashboardPage(container) {
                       </div>
                     </div>
                     <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-                      <button type="button" class="btn btn-primary btn-sm" data-wa-guest="${g.name}">
-                        💬 ${lang === 'en' ? 'Copy WhatsApp Msg' : 'WhatsApp मेसेज कॉपी'}
+                      <button type="button" class="btn ${authOrders.canShareWhatsApp() ? 'btn-primary' : 'btn-outline'} btn-sm" data-wa-guest="${g.name}">
+                        ${authOrders.canShareWhatsApp() ? '💬' : '🔒'} ${lang === 'en' ? 'Copy WhatsApp Msg' : 'WhatsApp मेसेज कॉपी'}
                       </button>
                       <a href="#/${buildInvitationSlug(c)}?guest=${encodeURIComponent(g.name)}" class="btn btn-outline btn-sm">
                         🔗 ${lang === 'en' ? 'Open Link' : 'लिंक उघडा'}
@@ -121,8 +122,15 @@ export function renderDashboardPage(container) {
 
   container.querySelectorAll('[data-wa-guest]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (!authOrders.canShareWhatsApp()) {
+        showToast(lang === 'en'
+          ? '🔒 Admin approval & payment verification required to share on WhatsApp!'
+          : '🔒 Admin कडून पेमेंट व परवानगी मिळाल्याशिवाय WhatsApp वर शेअर करता येणार नाही!');
+        return;
+      }
       const guestName = btn.dataset.waGuest;
-      const personalUrl = buildShareInviteUrl(c, guestName);
+      const ord = authOrders.getMyLatestOrder();
+      const personalUrl = buildShareInviteUrl(c, guestName, true) + (ord?.id ? `&oid=${ord.id}` : '');
       const msg = generateWhatsAppInvite({
         lang,
         guestName,

@@ -5,12 +5,24 @@ import { generateWhatsAppInvite } from '../ai-wishes.js';
 import { saveCustomMusic, loadCustomMusic, clearCustomMusic } from '../music-storage.js';
 import { patrikaAudio } from '../audio.js';
 import { store, showToast, buildInvitationSlug, buildShareInviteUrl } from '../store.js';
+import { authOrders } from '../auth-orders.js';
 
 export function renderCreateStudioPage(container, queryParams = {}) {
   const lang = store.state.lang;
-  if (queryParams.template) {
+  const currentUser = authOrders.getCurrentUser();
+  const isAdmin = authOrders.isAdmin();
+  const editingOrderId = isAdmin && queryParams.orderId ? queryParams.orderId : null;
+  const editingOrder = editingOrderId ? authOrders.getOrderById(editingOrderId) : null;
+
+  if (editingOrder && editingOrder.data) {
+    store.updateCustom(editingOrder.data);
+  } else if (queryParams.template) {
     store.applyTemplateToCustom(queryParams.template);
   }
+
+  const myOrder = authOrders.getMyLatestOrder();
+  const canEdit = authOrders.canCustomerEdit();
+  const canShareWa = authOrders.canShareWhatsApp();
 
   function updateLivePreview() {
     const c = store.state.custom;
@@ -23,10 +35,11 @@ export function renderCreateStudioPage(container, queryParams = {}) {
     if (badgeEl) {
       badgeEl.textContent = `${lang === 'en' ? tpl.nameEn : tpl.nameMr} • ${lang === 'en' ? 'Live Preview' : 'थेट नमुना'}`;
     }
-    const shareUrl = buildShareInviteUrl(c);
+    const activeOid = editingOrder?.id || myOrder?.id || '';
+    const shareUrl = buildShareInviteUrl(c, '', canShareWa) + (activeOid ? `&oid=${activeOid}` : '');
     const shareInput = container.querySelector('#studio-share-url-input');
-    if (shareInput) shareInput.value = shareUrl;
-    const hashRoute = `#/${buildInvitationSlug(c)}`;
+    if (shareInput) shareInput.value = canShareWa ? shareUrl : (lang === 'en' ? '🔒 Locked until Admin approves payment' : '🔒 Admin परवानगी व पेमेंटनंतर लिंक सक्रिय होईल');
+    const hashRoute = `#/${buildInvitationSlug(c)}${activeOid ? `?oid=${activeOid}` : ''}`;
     container.querySelectorAll('[data-open-custom]').forEach((a) => {
       a.setAttribute('href', hashRoute);
     });
@@ -34,39 +47,95 @@ export function renderCreateStudioPage(container, queryParams = {}) {
 
   const c = store.state.custom;
   const activeTpl = getTemplateBySlug(c.templateSlug);
-  const initialSlug = buildInvitationSlug(c);
-  const initialShareUrl = buildShareInviteUrl(c);
+  const activeOid = editingOrder?.id || myOrder?.id || '';
+  const initialSlug = `${buildInvitationSlug(c)}${activeOid ? `?oid=${activeOid}` : ''}`;
+  const initialShareUrl = canShareWa
+    ? buildShareInviteUrl(c, '', true) + (activeOid ? `&oid=${activeOid}` : '')
+    : (lang === 'en' ? '🔒 Locked until Admin approves payment' : '🔒 Admin परवानगी व पेमेंटनंतर लिंक सक्रिय होईल');
 
   container.innerHTML = `
     <section class="section" style="padding-top:2rem;">
       <div class="container">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1.1rem;">
           <div>
-            <span class="badge badge-primary" style="margin-bottom:0.4rem;">✨ Live Studio</span>
+            <span class="badge ${isAdmin ? 'badge-gold' : 'badge-primary'}" style="margin-bottom:0.4rem;">
+              ${isAdmin && editingOrder ? `🛡️ Admin Editing Order: ${editingOrder.id}` : '✨ Live Studio'}
+            </span>
             <h1 class="section-title" style="text-align:left;margin:0;font-size:clamp(1.5rem,3vw,2.1rem);">
               ${lang === 'en' ? 'Customize Your MangalPatrika' : 'तुमची मंगलपत्रिका तयार करा'}
             </h1>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:0.65rem;">
+            ${isAdmin && editingOrder ? `
+              <button type="button" id="studio-admin-save-order" class="btn btn-royal">💾 ${lang === 'en' ? 'Save Order (Admin)' : 'Admin बदल सेव्ह करा'}</button>
+            ` : ''}
             <a href="#/${initialSlug}" data-open-custom class="btn btn-royal">👁️ ${lang === 'en' ? 'Open Full Live Patrika' : 'पूर्ण लाइव्ह पत्रिका उघडा'}</a>
-            <button type="button" id="studio-copy-wa" class="btn btn-primary">💬 ${lang === 'en' ? 'Copy WhatsApp Invite' : 'WhatsApp निमंत्रण कॉपी करा'}</button>
+            <button type="button" id="studio-copy-wa" class="btn ${canShareWa ? 'btn-primary' : 'btn-outline'}">
+              ${canShareWa ? '💬' : '🔒'} ${lang === 'en' ? 'Copy WhatsApp Invite' : 'WhatsApp निमंत्रण कॉपी करा'}
+            </button>
           </div>
         </div>
 
-        <!-- Clean Shareable Groom+Bride Invitation Link Bar (no template name in URL!) -->
+        <!-- Permission, Payment Activation & Admin-Only Edit Banner -->
+        ${!currentUser ? `
+          <div class="studio-panel" style="margin-bottom:1.15rem;border-color:var(--mp-primary);background:var(--mp-primary-soft);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem;">
+            <div style="font-size:0.9rem;font-weight:700;">
+              🔐 ${lang === 'en'
+                ? 'Login required to submit payment, get Admin approval, and share on WhatsApp.'
+                : 'पेमेंट सबमिट करण्यासाठी, Admin परवानगी मिळवण्यासाठी आणि WhatsApp वर शेअर करण्यासाठी लॉगिन आवश्यक आहे.'}
+            </div>
+            <a href="#/login?next=/create" class="btn btn-primary btn-sm">${lang === 'en' ? 'Login / Register' : 'लॉगिन / नोंदणी करा'}</a>
+          </div>
+        ` : !canShareWa ? `
+          <div class="studio-panel" style="margin-bottom:1.15rem;border-color:var(--mp-gold);background:var(--mp-gold-soft);">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.85rem;">
+              <div>
+                <div style="font-weight:800;font-size:0.95rem;color:var(--mp-primary);">
+                  ⏳ ${myOrder
+                    ? (lang === 'en' ? `Order ${myOrder.id}: Waiting for Payment Verification & Admin Permission` : `ऑर्डर ${myOrder.id}: Admin कडून पेमेंट पडताळणी व परवानगी प्रलंबित`)
+                    : (lang === 'en' ? 'Submit Payment (₹499) to Activate Patrika & WhatsApp Share' : 'पत्रिका सुरू करण्यासाठी व WhatsApp शेअर परवानगीसाठी पेमेंट तपशील सबमिट करा (₹४९९)')}
+                </div>
+                <div class="text-muted" style="font-size:0.82rem;margin-top:0.2rem;">
+                  ${lang === 'en'
+                    ? 'Without Admin approval, WhatsApp link sharing stays locked. Once payment is received, Admin unlocks your patrika & holds edit access.'
+                    : 'Admin परवानगीशिवाय WhatsApp लिंक शेअर होणार नाही. पेमेंट मिळाल्यावर या टेम्पलेटसाठी पत्रिका उघडेल आणि एडिट अधिकार Admin कडे राहतील.'}
+                </div>
+              </div>
+              <form id="studio-submit-payment-form" style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
+                <input type="text" id="studio-utr-input" class="form-input" style="width:190px;" required value="${myOrder?.utrNumber || ''}" placeholder="${lang === 'en' ? 'Enter UPI / UTR Ref No.' : 'UPI / UTR नंबर टाका'}" />
+                <button type="submit" class="btn btn-primary btn-sm">
+                  💳 ${myOrder ? (lang === 'en' ? 'Update Payment Ref' : 'पेमेंट अपडेट करा') : (lang === 'en' ? 'Submit Payment' : 'पेमेंट सबमिट करा')}
+                </button>
+              </form>
+            </div>
+          </div>
+        ` : ''}
+
+        ${!canEdit ? `
+          <div class="studio-panel" style="margin-bottom:1.15rem;border-color:var(--mp-primary);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem;">
+            <div style="font-size:0.9rem;font-weight:700;color:var(--mp-primary);">
+              🔒 ${lang === 'en'
+                ? 'Edit access is managed exclusively by the Admin Panel after submission. Contact Admin for any changes.'
+                : 'या पत्रिकेचे एडिट अधिकार फक्त Admin Panel कडे आहेत. कोणताही बदल हवा असल्यास Admin शी संपर्क साधा.'}
+            </div>
+            <span class="badge badge-gold">Admin Edit Only</span>
+          </div>
+        ` : ''}
+
+        <!-- Clean Shareable Groom+Bride Invitation Link Bar (Gated by Admin Permission!) -->
         <div class="studio-panel" style="padding:0.9rem 1.15rem;margin-bottom:1.4rem;display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center;justify-content:space-between;">
           <div style="font-size:0.84rem;font-weight:700;color:var(--mp-primary);">
             🔗 ${lang === 'en' ? 'Shareable Live Link:' : 'शेअर करण्यायोग्य लाइव्ह लिंक:'}
           </div>
           <input type="text" id="studio-share-url-input" class="form-input" readonly value="${initialShareUrl}" style="flex:1;min-width:240px;font-size:0.82rem;" />
           <button type="button" id="studio-copy-link-btn" class="btn btn-outline btn-sm">
-            📋 ${lang === 'en' ? 'Copy Link' : 'लिंक कॉपी करा'}
+            ${canShareWa ? '📋' : '🔒'} ${lang === 'en' ? 'Copy Link' : 'लिंक कॉपी करा'}
           </button>
         </div>
 
         <div class="studio-layout">
-          <!-- Left: Form Controls -->
-          <div class="studio-panel">
+          <!-- Left: Form Controls (Locked if !canEdit) -->
+          <div class="studio-panel" style="${!canEdit ? 'opacity:0.65;pointer-events:none;' : ''}">
             <!-- 1. Instant Template Switcher (All 124 Templates) -->
             <div style="margin-bottom:1.5rem;">
               <label class="form-label" style="display:block;margin-bottom:0.5rem;">
@@ -448,17 +517,49 @@ export function renderCreateStudioPage(container, queryParams = {}) {
     renderCreateStudioPage(container);
   });
 
-  // Copy Direct Shareable Link (groom-bride-invitation)
+  // Payment Submission for Admin Approval
+  container.querySelector('#studio-submit-payment-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const utr = container.querySelector('#studio-utr-input')?.value || '';
+    const ord = authOrders.submitOrderForApproval(store.state.custom, utr);
+    if (ord) {
+      showToast(lang === 'en'
+        ? `Payment Ref submitted (${ord.id}). Waiting for Admin approval.`
+        : `पेमेंट तपशील सबमिट झाले (${ord.id}). Admin परवानगीची प्रतीक्षा आहे.`);
+      renderCreateStudioPage(container, queryParams);
+    }
+  });
+
+  // Admin Save Edited Order
+  container.querySelector('#studio-admin-save-order')?.addEventListener('click', () => {
+    if (editingOrder && authOrders.adminUpdateOrderData(editingOrder.id, store.state.custom)) {
+      showToast(lang === 'en' ? `Order ${editingOrder.id} saved by Admin!` : `Admin कडून ऑर्डर ${editingOrder.id} अपडेट केली!`);
+    }
+  });
+
+  // Copy Direct Shareable Link (Gated by Admin Permission!)
   container.querySelector('#studio-copy-link-btn')?.addEventListener('click', () => {
-    const shareUrl = buildShareInviteUrl(store.state.custom);
+    if (!authOrders.canShareWhatsApp()) {
+      showToast(lang === 'en'
+        ? '🔒 Admin approval & payment verification required before sharing!'
+        : '🔒 Admin कडून पेमेंट व परवानगी मिळाल्याशिवाय लिंक शेअर करता येणार नाही!');
+      return;
+    }
+    const shareUrl = buildShareInviteUrl(store.state.custom, '', true) + (activeOid ? `&oid=${activeOid}` : '');
     navigator.clipboard?.writeText(shareUrl);
     showToast(lang === 'en' ? 'Clean invitation link copied!' : 'तुमची लाइव्ह निमंत्रण लिंक कॉपी झाली! 🔗');
   });
 
-  // Copy WhatsApp Message with shareable URL-encoded payload (no template name in URL!)
+  // Copy WhatsApp Message (Gated by Admin Permission!)
   container.querySelector('#studio-copy-wa')?.addEventListener('click', () => {
+    if (!authOrders.canShareWhatsApp()) {
+      showToast(lang === 'en'
+        ? '🔒 Admin permission required to share on WhatsApp!'
+        : '🔒 Admin परवानगीशिवाय WhatsApp वर लिंक शेअर होणार नाही!');
+      return;
+    }
     const cur = store.state.custom;
-    const shareUrl = buildShareInviteUrl(cur);
+    const shareUrl = buildShareInviteUrl(cur, '', true) + (activeOid ? `&oid=${activeOid}` : '');
     const msg = generateWhatsAppInvite({
       lang,
       groom: lang === 'en' ? cur.groomEn : cur.groomMr,
