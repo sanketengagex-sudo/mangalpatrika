@@ -1,9 +1,10 @@
 // Traditional Marathi Scroll Invitation Engine (Inspired by kaveri-nikhil-wedding-invitation)
-// Ganpati Bappa Opening Gate + Twin Deity Arches + Royal Rod Scroll + Step-by-Step Scroll Reveals + Dual QR & 9-Photo Gallery
+// Ganpati Bappa + Shambhu Mahadev Deity Arches + Sticky Unrolling Golden-Rod Scroll + Swastik Divider + Dual QR & 9-Photo Gallery
 import { t } from '../i18n.js';
 import {
   getGanpatiBappaSvg,
   getSecondDeitySvg,
+  getSwastikSvg,
   getGalleryPhotoSvg,
   generateUpiQrSvg,
   getWrappedGiftBoxSvg
@@ -29,6 +30,7 @@ export function mountMarathiScrollPatrika(container, { tpl, data, guestName = ''
   let photoIdx = 0;
   let countdownInterval = null;
   let observer = null;
+  let scrollCleanup = null;
 
   const p = tpl.palette;
   const msTheme = tpl.marathiTheme || {};
@@ -51,6 +53,7 @@ export function mountMarathiScrollPatrika(container, { tpl, data, guestName = ''
   function render() {
     if (countdownInterval) clearInterval(countdownInterval);
     if (observer) observer.disconnect();
+    if (scrollCleanup) { scrollCleanup(); scrollCleanup = null; }
 
     const groomFull = invLang === 'en' ? data.groomEn : data.groomMr;
     const brideFull = invLang === 'en' ? data.brideEn : data.brideMr;
@@ -63,8 +66,9 @@ export function mountMarathiScrollPatrika(container, { tpl, data, guestName = ''
     const wishes = store.state.wishes;
 
     const vars = `--ms-maroon:${maroon};--ms-gold:${gold};--ms-paper:${paper};--ms-ink:${ink};--ms-hero1:${hero1};--ms-hero2:${hero2};--ms-card:${p.surface || '#fbf6ea'};`;
+    const pairJoinerInline = invLang === 'en' ? '&amp;' : getSwastikSvg(gold, 24);
 
-    // STAGE 1: Ganpati Bappa Opening Gate
+    // STAGE 1: Ganpati Bappa Opening Gate (Swastik instead of & in Marathi!)
     if (!isOpen) {
       container.innerHTML = `
         <div class="ms-gate" style="${vars}">
@@ -74,8 +78,10 @@ export function mountMarathiScrollPatrika(container, { tpl, data, guestName = ''
             <div style="font-family:'Tiro Devanagari Marathi',serif;font-size:1.22rem;color:${maroon};font-weight:600;">
               ${t(invLang, 'ganeshInvocation')}
             </div>
-            <div class="ms-shine ms-gate-names">
-              ${brideFirst} &amp; ${groomFirst}
+            <div class="ms-gate-names" style="display:flex;align-items:center;justify-content:center;gap:0.65rem;flex-wrap:wrap;">
+              <span class="ms-shine">${brideFirst}</span>
+              <span style="display:inline-flex;align-items:center;">${invLang === 'en' ? '&amp;' : getSwastikSvg(gold, 34)}</span>
+              <span class="ms-shine">${groomFirst}</span>
             </div>
             <div style="font-size:1.04rem;opacity:0.86;">${t(invLang, 'cordiallyInvite')}</div>
             <button type="button" id="mp-open-btn" class="ms-btn-open">
@@ -105,8 +111,10 @@ export function mountMarathiScrollPatrika(container, { tpl, data, guestName = ''
     const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venue)}`;
     const prevIdx = (photoIdx - 1 + totalPhotos) % totalPhotos;
     const nextIdx = (photoIdx + 1) % totalPhotos;
+    const coupleJoinText = invLang === 'en' ? `${brideFirst} & ${groomFirst}` : `${brideFirst} आणि ${groomFirst}`;
+
     const getSlide = (idx) => {
-      if (customPhotos) return `<img src="${customPhotos[idx]}" alt="${brideFirst} & ${groomFirst}" style="width:100%;height:100%;object-fit:cover;" />`;
+      if (customPhotos) return `<img src="${customPhotos[idx]}" alt="${coupleJoinText}" style="width:100%;height:100%;object-fit:cover;" />`;
       const lbl = galleryLabels[idx % galleryLabels.length];
       return getGalleryPhotoSvg(idx, invLang === 'en' ? lbl.titleEn : lbl.titleMr, invLang === 'en' ? lbl.subEn : lbl.subMr, maroon, gold, paper);
     };
@@ -121,7 +129,7 @@ export function mountMarathiScrollPatrika(container, { tpl, data, guestName = ''
 
     container.innerHTML = `
       <div class="ms-wrapper" style="${vars}">
-        <!-- 1. Hero Stage: Twin Deity Arches + Sliding Names + Falling Petals -->
+        <!-- 1. Hero Stage: Twin Deity Arches (Ganpati Bappa & Shambhu Mahadev) + Sliding Names + Swastik -->
         <section class="ms-hero">
           <div class="petals-layer">${petals}</div>
 
@@ -150,44 +158,46 @@ export function mountMarathiScrollPatrika(container, { tpl, data, guestName = ''
 
           <h1 class="ms-names-h">
             <span class="ms-nm ms-shine">${brideFirst}</span>
-            <span class="ms-amp">&amp;</span>
+            <span class="ms-amp">${pairJoinerInline}</span>
             <span class="ms-nm r ms-shine">${groomFirst}</span>
           </h1>
 
-          <div style="margin-top:1.75rem;font-size:0.9rem;opacity:0.75;position:relative;z-index:2;">
-            ${invLang === 'en' ? 'Scroll down to unroll ↓' : 'खाली स्क्रोल करा ↓'}
+          <div style="margin-top:1.75rem;font-size:0.92rem;opacity:0.78;position:relative;z-index:2;">
+            ${invLang === 'en' ? 'Scroll down to unroll ↓' : 'पत्रिका उघडण्यासाठी खाली स्क्रोल करा ↓'}
           </div>
         </section>
 
-        <!-- 2. Unrolling Royal Golden Rod Scroll (Families & Nimantrak) -->
-        <section class="ms-scroll-wrap">
-          <div class="ms-scroll-stage ms-reveal">
+        <!-- 2. Sticky Scroll-Driven Unrolling Royal Scroll (unrolls smoothly as you scroll!) -->
+        <div class="ms-scroll-wrap" id="ms-scroll-wrap">
+          <div class="ms-scroll-stage">
             <div class="ms-rod"></div>
-            <div class="ms-sheet">
-              <div style="color:${gold};font-size:1.15rem;margin-bottom:0.45rem;">✦ ❀ ✦</div>
-              <p style="margin:0 0 1rem;font-size:0.95rem;opacity:0.94;">
-                ${invLang === 'en'
-                  ? 'We cordially invite you with your family to grace this auspicious celebration and shower your blessings upon the bride & groom.'
-                  : 'आमच्या घरच्या या मंगल कार्यास आपण सहकुटुंब सहपरिवार उपस्थित राहून नवदाम्पत्यास शुभाशीर्वाद द्यावेत, ही अगत्याची विनंती.'}
-              </p>
-              <div style="font-size:0.95rem;margin-bottom:0.5rem;">
-                <strong style="font-size:1.18rem;color:#fff2cf;display:block;">${brideFull}</strong>
-                <span>${brideParents}</span>
-              </div>
-              <div style="color:${gold};font-size:1.25rem;margin:0.35rem 0;">&amp;</div>
-              <div style="font-size:0.95rem;margin-bottom:0.75rem;">
-                <strong style="font-size:1.18rem;color:#fff2cf;display:block;">${groomFull}</strong>
-                <span>${groomParents}</span>
-              </div>
-              <div style="color:${gold};">❀</div>
-              <div style="margin-top:0.65rem;font-size:0.88rem;opacity:0.9;">
-                <div style="font-weight:700;color:#fff2cf;">${invLang === 'en' ? 'With Best Compliments' : 'निमंत्रक'}</div>
-                <div>${invLang === 'en' ? 'Both Families & Relatives' : 'समस्त आप्तेष्ट, मित्रपरिवार व दोन्ही कुटुंबीय'}</div>
+            <div class="ms-sheet" id="ms-sheet">
+              <div class="ms-sheet-in" id="ms-sheet-in">
+                <div style="color:${gold};font-size:1.15rem;margin-bottom:0.45rem;">✦ ❀ ✦</div>
+                <p style="margin:0 0 0.85rem;font-size:0.94rem;line-height:1.72;opacity:0.95;">
+                  ${invLang === 'en'
+                    ? 'We cordially invite you with your family to grace this auspicious celebration and shower your blessings upon the bride & groom.'
+                    : 'आमच्या घरच्या या मंगल कार्यास आपण सहकुटुंब सहपरिवार उपस्थित राहून नवदाम्पत्यास शुभाशीर्वाद द्यावेत, ही अगत्याची विनंती.'}
+                </p>
+                <div style="font-size:0.92rem;margin-bottom:0.4rem;">
+                  <strong style="font-size:1.18rem;color:#fff2cf;display:block;">${brideFull}</strong>
+                  <span>${brideParents}</span>
+                </div>
+                <div style="margin:0.45rem 0;">${invLang === 'en' ? '<span style="color:' + gold + ';font-size:1.25rem;">&amp;</span>' : getSwastikSvg(gold, 24)}</div>
+                <div style="font-size:0.92rem;margin-bottom:0.65rem;">
+                  <strong style="font-size:1.18rem;color:#fff2cf;display:block;">${groomFull}</strong>
+                  <span>${groomParents}</span>
+                </div>
+                <div style="color:${gold};">❀</div>
+                <div style="margin-top:0.55rem;font-size:0.86rem;opacity:0.92;">
+                  <div style="font-weight:700;color:#fff2cf;">${invLang === 'en' ? 'With Best Compliments' : 'निमंत्रक'}</div>
+                  <div>${invLang === 'en' ? 'Both Families & Relatives' : 'समस्त आप्तेष्ट, मित्रपरिवार व दोन्ही कुटुंबीय'}</div>
+                </div>
               </div>
             </div>
             <div class="ms-rod" style="margin-top:-2px;"></div>
           </div>
-        </section>
+        </div>
 
         <!-- 3. Couple Portrait Aura Arch + Poetic Marathi Verses -->
         <section style="padding:1.5rem 1rem 2rem;">
@@ -195,8 +205,8 @@ export function mountMarathiScrollPatrika(container, { tpl, data, guestName = ''
             <div class="ms-cframe">
               <div class="ms-cin">
                 ${customPhotos
-                  ? `<img src="${customPhotos[0]}" alt="${brideFirst} & ${groomFirst}" style="width:100%;height:100%;object-fit:cover;" />`
-                  : getGalleryPhotoSvg(6, `${brideFirst} & ${groomFirst}`, dateDisplay.split('•')[0], maroon, gold, paper)}
+                  ? `<img src="${customPhotos[0]}" alt="${coupleJoinText}" style="width:100%;height:100%;object-fit:cover;" />`
+                  : getGalleryPhotoSvg(6, coupleJoinText, dateDisplay.split('•')[0], maroon, gold, paper)}
               </div>
             </div>
           </div>
@@ -338,6 +348,36 @@ export function mountMarathiScrollPatrika(container, { tpl, data, guestName = ''
       </div>
     `;
 
+    // Real-time Scroll-Driven Unrolling Sheet (matches kaveri-nikhil exact behavior)
+    const wrapEl = container.querySelector('#ms-scroll-wrap');
+    const sheetEl = container.querySelector('#ms-sheet');
+    const sheetInEl = container.querySelector('#ms-sheet-in');
+    function onScroll() {
+      if (!wrapEl || !sheetEl) return;
+      const r = wrapEl.getBoundingClientRect();
+      const total = Math.max(1, wrapEl.offsetHeight - window.innerHeight);
+      const progress = Math.min(1, Math.max(0, (66 - r.top) / (total * 0.85)));
+      sheetEl.style.setProperty('--p', progress.toFixed(3));
+    }
+    function fitSheet() {
+      if (!sheetEl || !sheetInEl) return;
+      sheetInEl.style.zoom = '1';
+      const natural = sheetInEl.offsetHeight;
+      const avail = window.innerHeight * 0.82 - 72;
+      const z = Math.min(1, Math.max(0.65, avail / Math.max(1, natural)));
+      sheetInEl.style.zoom = String(z);
+      sheetEl.style.setProperty('--full', `${(natural * z).toFixed(1)}px`);
+      onScroll();
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', fitSheet);
+    fitSheet();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSheet);
+    scrollCleanup = () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', fitSheet);
+    };
+
     // Scroll step-by-step reveal observer
     observer = new IntersectionObserver(
       (entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); observer.unobserve(e.target); } }),
@@ -444,5 +484,6 @@ export function mountMarathiScrollPatrika(container, { tpl, data, guestName = ''
   return () => {
     if (countdownInterval) clearInterval(countdownInterval);
     if (observer) observer.disconnect();
+    if (scrollCleanup) scrollCleanup();
   };
 }

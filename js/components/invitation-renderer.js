@@ -4,7 +4,8 @@ import {
   getGalleryPhotoSvg,
   generateUpiQrSvg,
   getFloralSpraySvg,
-  getWrappedGiftBoxSvg
+  getWrappedGiftBoxSvg,
+  getSwastikSvg
 } from '../svg-art.js';
 import { buildDefaultCeremonies, getDefaultGalleryLabels } from '../templates-data.js';
 import { renderDistinctTemplateArtwork } from './template-artwork.js';
@@ -318,7 +319,7 @@ export function mountInteractivePatrika(container, { tpl, data, guestName = '', 
             <!-- 2. First Word ONLY of Groom & Bride Name -->
             <h1 class="gate-names-stack">
               <span>${groomFirst}</span>
-              <span class="gate-amp">&amp;</span>
+              <span class="gate-amp">${invLang === 'en' ? '&amp;' : getSwastikSvg(p.accent, 22)}</span>
               <span>${brideFirst}</span>
             </h1>
 
@@ -442,7 +443,7 @@ export function mountInteractivePatrika(container, { tpl, data, guestName = '', 
 
             <div style="font-family:${headingFont};font-size:clamp(1.38rem,3.6vw,1.72rem);line-height:1.25;margin-bottom:1.1rem;">
               <div>${groomFull}</div>
-              <div style="font-size:1rem;font-style:italic;opacity:0.85;margin:0.15rem 0;">&amp;</div>
+              <div style="font-size:1rem;font-style:italic;opacity:0.85;margin:0.15rem 0;">${invLang === 'en' ? '&amp;' : getSwastikSvg(p.accent, 20)}</div>
               <div>${brideFull}</div>
             </div>
 
@@ -738,7 +739,7 @@ export function mountInteractivePatrika(container, { tpl, data, guestName = '', 
             <div style="font-size:2rem;margin-bottom:0.2rem;">🪷</div>
             <h3 id="mp-gift-modal-title" style="margin:0 0 0.25rem;font-family:var(--font-editorial);font-size:1.55rem;color:${p.primary};">${t(invLang, 'giftTitle')}</h3>
             <p style="font-size:0.84rem;color:var(--mp-text-muted);margin:0 0 1.15rem;">
-              ${groomFull} &amp; ${brideFull}
+              ${groomFull} ${invLang === 'en' ? '&amp;' : 'आणि'} ${brideFull}
             </p>
 
             <div class="form-grid-2" style="gap:1rem;">

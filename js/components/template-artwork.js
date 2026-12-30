@@ -1,6 +1,6 @@
 // 16 Distinct Visual Archetypes for All 124 Templates (12 Indian + 112 ChungDoi Imports)
 import { t } from '../i18n.js';
-import { getGanpatiBappaSvg, getSecondDeitySvg } from '../svg-art.js';
+import { getGanpatiBappaSvg, getSecondDeitySvg, getSwastikSvg } from '../svg-art.js';
 
 function coupleSceneIllustration(id, primary, accent, bg = '#fff') {
   return `
@@ -38,6 +38,8 @@ export function renderDistinctTemplateArtwork(tpl, dataOverride = null, lang = '
   const padScale = isHero ? 'padding:1.8rem 1.4rem;' : 'padding:0.82rem 0.65rem;';
   const arch = tpl.archetype || 'botanical-arch';
   const uid = tpl.slug.replace(/[^a-z0-9]/g, '');
+  const sepStacked = lang === 'en' ? '&amp;' : getSwastikSvg(p.accent, isHero ? 26 : 14);
+  const sepInline = lang === 'en' ? '&amp;' : 'आणि';
 
   switch (arch) {
     // 0. GANPATI BAPPA MARATHI SCROLL ARCHETYPE (Inspired by kaveri-nikhil-wedding-invitation)
@@ -57,7 +59,7 @@ export function renderDistinctTemplateArtwork(tpl, dataOverride = null, lang = '
           </div>
           <div style="font-size:${isHero ? '0.72rem' : '0.48rem'};font-weight:700;color:${p.primary};">${t(lang, 'ganeshInvocation')}</div>
           <h2 style="font-family:'Tiro Devanagari Marathi',serif;font-size:${isHero ? '2rem' : '1.16rem'};color:${p.primary};margin:0.2rem 0;line-height:1.18;">
-            ${bride}<br/><span style="color:${p.accent};font-size:0.7em;">&amp;</span><br/>${groom}
+            ${bride}<br/><span style="color:${p.accent};font-size:0.7em;display:inline-flex;align-items:center;justify-content:center;">${sepStacked}</span><br/>${groom}
           </h2>
           <div style="margin:0.4rem auto 0;max-width:${isHero ? '220px' : '128px'};">
             <div style="height:6px;border-radius:99px;background:linear-gradient(#e6c777,#a97c2c);"></div>
@@ -88,7 +90,7 @@ export function renderDistinctTemplateArtwork(tpl, dataOverride = null, lang = '
               <div style="width:${isHero ? 40 : 25}px;height:${isHero ? 40 : 25}px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#ebd082,${p.accent});border:2px solid #fff3cf;color:${p.primary};font-size:${isHero ? '0.88rem' : '0.6rem'};display:flex;align-items:center;justify-content:center;margin:${isHero ? '-70px' : '-42px'} auto ${isHero ? '34px' : '20px'};position:relative;z-index:4;box-shadow:0 4px 10px rgba(0,0,0,0.28);">♥</div>
             </div>
             <h2 style="font-family:'Viaoda Libre','Tiro Devanagari Marathi',var(--font-editorial);font-size:${isHero ? '2.2rem' : '1.28rem'};color:${p.primary};margin:0.15rem 0;line-height:1.1;">
-              ${groom}<br/><span style="font-size:0.7em;color:${p.accent};">&amp;</span><br/>${bride}
+              ${groom}<br/><span style="font-size:0.7em;color:${p.accent};display:inline-flex;align-items:center;">${sepStacked}</span><br/>${bride}
             </h2>
           </div>
           <div style="background:${p.cardDark || p.primary};color:#fcf4ea;padding:${isHero ? '1.2rem' : '0.55rem 0.45rem'};">
@@ -114,7 +116,7 @@ export function renderDistinctTemplateArtwork(tpl, dataOverride = null, lang = '
               ${t(lang, 'ganeshInvocation')}
             </div>
             <h2 style="font-family:'Viaoda Libre','Tiro Devanagari Marathi',var(--font-editorial);font-size:${isHero ? '2.2rem' : '1.22rem'};color:${p.primary};margin:0.25rem 0;line-height:1.15;">
-              ${groom}<br/><span style="color:${p.accent};font-size:0.72em;">&amp;</span><br/>${bride}
+              ${groom}<br/><span style="color:${p.accent};font-size:0.72em;display:inline-flex;align-items:center;">${sepStacked}</span><br/>${bride}
             </h2>
             <div style="height:1.5px;width:48px;background:${p.accent};margin:0.4rem auto;"></div>
             <div style="font-size:${isHero ? '0.86rem' : '0.58rem'};font-weight:700;">${dateShort}</div>
@@ -135,7 +137,7 @@ export function renderDistinctTemplateArtwork(tpl, dataOverride = null, lang = '
           </div>
           <div style="${padScale}padding-top:0.1rem;">
             <h2 style="font-family:'Viaoda Libre','Tiro Devanagari Marathi',var(--font-editorial);font-size:${isHero ? '2.2rem' : '1.22rem'};color:${p.primary};margin:0.15rem 0;line-height:1.15;">
-              ${groom} <span style="color:${p.accent};font-size:0.75em;">&amp;</span> ${bride}
+              ${groom} <span style="color:${p.accent};font-size:0.75em;">${sepInline}</span> ${bride}
             </h2>
             <div style="font-size:${isHero ? '0.86rem' : '0.58rem'};font-weight:700;margin-top:0.3rem;">${dateShort}</div>
             ${dateTime ? `<div style="font-size:${isHero ? '0.78rem' : '0.52rem'};opacity:0.78;">${dateTime}</div>` : ''}
@@ -150,7 +152,7 @@ export function renderDistinctTemplateArtwork(tpl, dataOverride = null, lang = '
           <div style="border:2px solid ${p.accent};border-radius:140px 140px 16px 16px;background:rgba(255,255,255,0.88);padding:${isHero ? '1.8rem 1.2rem' : '0.82rem 0.5rem'};box-shadow:inset 0 0 0 4px ${p.bg};">
             <div style="font-size:${isHero ? '1.1rem' : '0.78rem'};color:${p.primary};">🪷</div>
             <h2 style="font-family:'Great Vibes','Tiro Devanagari Marathi',var(--font-script);font-size:${isHero ? '2.35rem' : '1.28rem'};color:${p.primary};margin:0.3rem 0;line-height:1.2;">
-              ${groom}<br/><span style="font-size:0.72em;color:${p.accent};">&amp;</span> ${bride}
+              ${groom}<br/><span style="font-size:0.72em;color:${p.accent};">${sepInline}</span> ${bride}
             </h2>
             <div style="font-size:${isHero ? '0.86rem' : '0.58rem'};font-weight:700;color:${p.primary};margin-top:0.35rem;">${dateShort}</div>
             <div style="font-size:${isHero ? '0.75rem' : '0.52rem'};opacity:0.78;">${venue}</div>
@@ -167,7 +169,7 @@ export function renderDistinctTemplateArtwork(tpl, dataOverride = null, lang = '
             <div style="position:relative;z-index:2;">
               <div style="font-size:${isHero ? '1.15rem' : '0.85rem'};">${tpl.slug.includes('cherry') ? '🌸' : '🌿'}</div>
               <h2 style="font-family:'Viaoda Libre','Tiro Devanagari Marathi',var(--font-editorial);font-size:${isHero ? '2.15rem' : '1.2rem'};color:${p.primary};margin:0.35rem 0;line-height:1.15;">
-                ${groom}<br/><span style="color:${p.accent};font-style:italic;font-size:0.75em;">&amp;</span><br/>${bride}
+                ${groom}<br/><span style="color:${p.accent};font-style:italic;font-size:0.75em;display:inline-flex;align-items:center;">${sepStacked}</span><br/>${bride}
               </h2>
               <div style="display:inline-block;padding:0.2rem 0.55rem;border-radius:99px;background:${p.primary};color:#fff;font-size:${isHero ? '0.78rem' : '0.52rem'};font-weight:700;">
                 ${dateShort}
@@ -190,7 +192,7 @@ export function renderDistinctTemplateArtwork(tpl, dataOverride = null, lang = '
             </div>
             <div>
               <h2 style="font-family:'Viaoda Libre','Tiro Devanagari Marathi',var(--font-editorial);font-size:${isHero ? '2.25rem' : '1.22rem'};color:${p.primary};margin:0.2rem 0;line-height:1.12;">
-                ${groom}<br/><span style="color:${p.accent};font-style:italic;">&amp;</span> ${bride}
+                ${groom}<br/><span style="color:${p.accent};font-style:italic;">${sepInline}</span> ${bride}
               </h2>
               <p style="font-size:${isHero ? '0.82rem' : '0.54rem'};opacity:0.78;margin:0.35rem 0;">${story}</p>
             </div>
@@ -212,7 +214,7 @@ export function renderDistinctTemplateArtwork(tpl, dataOverride = null, lang = '
               ${t(lang, 'cordiallyInvite')}
             </div>
             <h2 style="font-family:'Viaoda Libre','Tiro Devanagari Marathi',var(--font-editorial);font-size:${isHero ? '2.25rem' : '1.25rem'};color:#ffffff;margin:0.3rem 0;line-height:1.15;">
-              ${groom}<br/><span style="color:${p.accent};font-size:0.72em;">&amp;</span><br/>${bride}
+              ${groom}<br/><span style="color:${p.accent};font-size:0.72em;display:inline-flex;align-items:center;">${sepStacked}</span><br/>${bride}
             </h2>
             <div style="width:44px;height:1px;background:${p.accent};margin:0.45rem auto;"></div>
             <div style="font-size:${isHero ? '0.86rem' : '0.58rem'};color:#fdebd2;font-weight:700;">${dateShort}</div>
@@ -232,7 +234,7 @@ export function renderDistinctTemplateArtwork(tpl, dataOverride = null, lang = '
           </div>
           <div style="background:#fff;border:2px solid ${p.accent};border-radius:110px 110px 12px 12px;margin:${isHero ? '-1.3rem 1.2rem 0.8rem' : '-0.7rem 0.55rem 0.4rem'};padding:${isHero ? '1.3rem 0.9rem' : '0.6rem 0.4rem'};position:relative;z-index:2;">
             <h2 style="font-family:'Viaoda Libre','Tiro Devanagari Marathi',var(--font-editorial);font-size:${isHero ? '2.1rem' : '1.18rem'};color:${p.primary};margin:0.15rem 0;line-height:1.15;">
-              ${groom}<br/><span style="color:${p.accent};font-size:0.75em;">&amp;</span><br/>${bride}
+              ${groom}<br/><span style="color:${p.accent};font-size:0.75em;display:inline-flex;align-items:center;">${sepStacked}</span><br/>${bride}
             </h2>
             <div style="font-size:${isHero ? '0.82rem' : '0.54rem'};font-weight:700;color:${p.accent};margin-top:0.3rem;">${dateShort}</div>
           </div>
@@ -251,7 +253,7 @@ export function renderDistinctTemplateArtwork(tpl, dataOverride = null, lang = '
               ${coupleSceneIllustration(uid, p.primary, p.accent, '#ffffff')}
             </div>
             <h2 style="font-family:'Viaoda Libre','Tiro Devanagari Marathi',var(--font-editorial);font-size:${isHero ? '2.1rem' : '1.16rem'};color:${p.primary};margin:0.2rem 0;line-height:1.15;">
-              ${groom} &amp; ${bride}
+              ${groom} ${sepInline} ${bride}
             </h2>
             <div style="font-size:${isHero ? '0.82rem' : '0.55rem'};font-weight:700;">${dateShort}</div>
           </div>
@@ -285,7 +287,7 @@ export function renderDistinctTemplateArtwork(tpl, dataOverride = null, lang = '
           <div style="width:${isHero ? 185 : 108}px;height:${isHero ? 185 : 108}px;margin:0.35rem auto 0.65rem;border-radius:50%;border:2px dashed ${p.primary};background:rgba(255,255,255,0.88);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0.45rem;box-shadow:0 0 0 5px ${p.accentSoft};">
             <div style="font-size:${isHero ? '1.1rem' : '0.78rem'};">${tpl.slug.includes('sunflower') ? '🌻' : '🌾🌸'}</div>
             <h2 style="font-family:'Great Vibes','Tiro Devanagari Marathi',var(--font-script);font-size:${isHero ? '1.75rem' : '0.98rem'};color:${p.primary};margin:0.15rem 0;line-height:1.15;">
-              ${groom}<br/>&amp; ${bride}
+              ${groom}<br/>${sepInline} ${bride}
             </h2>
           </div>
           <div style="font-size:${isHero ? '0.86rem' : '0.56rem'};font-weight:700;color:${p.accent};">${dateShort}</div>
@@ -305,7 +307,7 @@ export function renderDistinctTemplateArtwork(tpl, dataOverride = null, lang = '
               🌼 ${lang === 'en' ? 'Festive Celebration' : 'मंगल उत्सव सोहळा'}
             </div>
             <h2 style="font-family:'Great Vibes','Tiro Devanagari Marathi',var(--font-script);font-size:${isHero ? '2.2rem' : '1.22rem'};color:${p.primary};margin:0.15rem 0;line-height:1.15;">
-              ${groom} &amp; ${bride}
+              ${groom} ${sepInline} ${bride}
             </h2>
             <div style="font-size:${isHero ? '0.86rem' : '0.58rem'};font-weight:700;margin-top:0.25rem;">${dateShort}</div>
           </div>
@@ -324,7 +326,7 @@ export function renderDistinctTemplateArtwork(tpl, dataOverride = null, lang = '
               ${coupleSceneIllustration(uid, p.primary, p.accent, p.bg)}
             </div>
             <h2 style="font-family:'Viaoda Libre','Tiro Devanagari Marathi',var(--font-editorial);font-size:${isHero ? '2rem' : '1.14rem'};color:${p.primary};margin:0.15rem 0;line-height:1.15;">
-              ${groom} &amp; ${bride}
+              ${groom} ${sepInline} ${bride}
             </h2>
             <div style="font-size:${isHero ? '0.82rem' : '0.54rem'};font-weight:700;color:${p.accent};">${dateShort}</div>
           </div>
@@ -341,7 +343,7 @@ export function renderDistinctTemplateArtwork(tpl, dataOverride = null, lang = '
             </div>
             <div style="padding:${isHero ? '1.1rem' : '0.55rem 0.4rem'};">
               <h2 style="font-family:'Viaoda Libre','Tiro Devanagari Marathi',var(--font-editorial);font-size:${isHero ? '2.05rem' : '1.15rem'};color:${p.primary};margin:0.1rem 0;line-height:1.15;">
-                ${groom}<br/><span style="color:${p.accent};font-size:0.74em;">&amp;</span> ${bride}
+                ${groom}<br/><span style="color:${p.accent};font-size:0.74em;">${sepInline}</span> ${bride}
               </h2>
               <div style="font-size:${isHero ? '0.82rem' : '0.54rem'};font-weight:700;margin-top:0.25rem;">${dateShort}</div>
             </div>
@@ -356,7 +358,7 @@ export function renderDistinctTemplateArtwork(tpl, dataOverride = null, lang = '
           <div style="border:2px solid ${p.accent};padding:${isHero ? '1.6rem 1.1rem' : '0.72rem 0.45rem'};clip-path:polygon(8% 0,92% 0,100% 8%,100% 92%,92% 100%,8% 100%,0 92%,0 8%);background:rgba(255,255,255,0.88);">
             <div style="font-size:${isHero ? '1.1rem' : '0.82rem'};color:${p.accent};">💎</div>
             <h2 style="font-family:'Viaoda Libre','Tiro Devanagari Marathi',var(--font-editorial);font-size:${isHero ? '2.15rem' : '1.18rem'};color:${p.primary};margin:0.3rem 0;line-height:1.15;">
-              ${groom}<br/><span style="color:${p.accent};font-size:0.74em;">&amp;</span><br/>${bride}
+              ${groom}<br/><span style="color:${p.accent};font-size:0.74em;display:inline-flex;align-items:center;">${sepStacked}</span><br/>${bride}
             </h2>
             <div style="font-size:${isHero ? '0.84rem' : '0.55rem'};font-weight:700;">${dateShort}</div>
           </div>
@@ -373,7 +375,7 @@ export function renderDistinctTemplateArtwork(tpl, dataOverride = null, lang = '
               ✨ ${lang === 'en' ? 'SANGEET & WEDDING' : 'संगीत व शुभविवाह'}
             </div>
             <h2 style="font-family:'Great Vibes','Tiro Devanagari Marathi',var(--font-script);font-size:${isHero ? '2.35rem' : '1.25rem'};color:#e5b85c;margin:0.35rem 0;line-height:1.15;">
-              ${groom}<br/><span style="font-size:0.7em;color:#f472b6;">&amp;</span> ${bride}
+              ${groom}<br/><span style="font-size:0.7em;color:#f472b6;">${lang === 'en' ? '&amp;' : getSwastikSvg('#f472b6', isHero ? 22 : 12)}</span> ${bride}
             </h2>
             <div style="font-size:${isHero ? '0.84rem' : '0.56rem'};font-weight:700;color:#fff;">${dateShort}</div>
           </div>

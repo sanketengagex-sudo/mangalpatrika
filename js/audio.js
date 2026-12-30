@@ -1,16 +1,21 @@
 // Dual-Mode Wedding Audio Engine:
-// 1) Plays user-uploaded MP3/M4A/WAV track from IndexedDB if present
-// 2) Falls back to gentle Web Audio Indian pentatonic chime synthesizer
+// 1) Plays user-uploaded MP3/M4A/WAV track from IndexedDB if present (with smooth fade)
+// 2) Built-in Raga Yaman Instrumental Synthesizer with Continuous Tanpura Drone & Warm Temple Delay
 import { loadCustomMusic } from './music-storage.js';
 
 class PatrikaAudioEngine {
   constructor() {
     this.ctx = null;
+    this.master = null;
     this.isPlaying = false;
     this.timerId = null;
-    this.step = 0;
-    this.scale = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
-    this.melodyPattern = [0, 2, 4, 5, 4, 2, 3, 1, 0, 4, 6, 5, 4, 2, 1, 0];
+    this.idx = 0;
+    this.nextT = 0;
+
+    // Raga Yaman Ratios (Sa, Re, Ga, Tivra Ma, Pa, Dha, Ni, Sa')
+    this.R = [1, 9 / 8, 5 / 4, 45 / 32, 3 / 2, 27 / 16, 15 / 8, 2];
+    this.STEP = 0.62;
+    this.P = [0, 2, 4, 2, 3, 4, 5, 4, 2, null, 0, 2, 4, 7, 5, 4, 3, 2, 4, null, 3, 4, 5, 7, 5, 4, 3, 2, 1, 0, null, null];
 
     this.audioEl = null;
     this.customObjectUrl = null;
@@ -30,7 +35,7 @@ class PatrikaAudioEngine {
       if (!this.audioEl) {
         this.audioEl = new Audio();
         this.audioEl.loop = true;
-        this.audioEl.volume = 0.65;
+        this.audioEl.volume = 0.68;
       }
       this.audioEl.src = this.customObjectUrl;
     } else {
@@ -43,45 +48,66 @@ class PatrikaAudioEngine {
     return this.customFileName;
   }
 
-  ensureContext() {
-    if (!this.ctx) {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) this.ctx = new AudioCtx();
-    }
-    if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
-    }
+  buildSynth() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    this.ctx = new AudioCtx();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = 0;
+
+    // Warm Temple Echo Delay + Feedback
+    const delay = this.ctx.createDelay();
+    const fb = this.ctx.createGain();
+    delay.delayTime.value = 0.4;
+    fb.gain.value = 0.38;
+    this.master.connect(this.ctx.destination);
+    this.master.connect(delay);
+    delay.connect(fb);
+    fb.connect(delay);
+    delay.connect(this.ctx.destination);
+
+    // Continuous Soft Tanpura Drone (Sa 132Hz & Pa 198Hz)
+    [132, 198].forEach((fr) => {
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'sine';
+      o.frequency.value = fr;
+      g.gain.value = 0.065;
+      o.connect(g);
+      g.connect(this.master);
+      o.start();
+    });
+    this.nextT = this.ctx.currentTime + 0.1;
   }
 
-  playNote(freq, duration = 1.6, volume = 0.045) {
+  playNote(fr, t, d) {
+    if (!this.ctx || !this.master) return;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    const f = this.ctx.createBiquadFilter();
+    o.type = 'triangle';
+    o.frequency.value = fr;
+    f.type = 'lowpass';
+    f.frequency.value = 2400;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.22, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.001, t + d);
+    o.connect(f);
+    f.connect(g);
+    g.connect(this.master);
+    o.start(t);
+    o.stop(t + d + 0.05);
+  }
+
+  sched() {
     if (!this.ctx) return;
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const osc2 = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, now);
-
-    osc2.type = 'triangle';
-    osc2.frequency.setValueAtTime(freq * 2, now);
-
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(volume, now + 0.08);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-    const subGain = this.ctx.createGain();
-    subGain.gain.value = 0.18;
-
-    osc.connect(gain);
-    osc2.connect(subGain);
-    subGain.connect(gain);
-    gain.connect(this.ctx.destination);
-
-    osc.start(now);
-    osc2.start(now);
-    osc.stop(now + duration + 0.05);
-    osc2.stop(now + duration + 0.05);
+    while (this.nextT < this.ctx.currentTime + 0.4) {
+      const k = this.P[this.idx++ % this.P.length];
+      if (k != null) {
+        this.playNote(264 * this.R[k], this.nextT, 1.85);
+      }
+      this.nextT += this.STEP;
+    }
   }
 
   async start() {
@@ -94,34 +120,21 @@ class PatrikaAudioEngine {
         await this.audioEl.play();
         return;
       } catch {
-        // Fallback to synth if browser blocks autoplay
+        // Fallback to Raga Yaman synth if custom playback blocked
       }
     }
 
-    this.ensureContext();
+    if (!this.ctx) this.buildSynth();
     if (!this.ctx) return;
-    this.playDrone();
-    this.tick();
-    this.timerId = setInterval(() => this.tick(), 920);
-  }
-
-  playDrone() {
-    if (!this.ctx) return;
-    this.playNote(130.81, 3.6, 0.03);
-    setTimeout(() => {
-      if (this.isPlaying) this.playNote(196.00, 3.2, 0.022);
-    }, 320);
-  }
-
-  tick() {
-    if (!this.isPlaying) return;
-    const idx = this.melodyPattern[this.step % this.melodyPattern.length];
-    const freq = this.scale[idx];
-    this.playNote(freq, 1.8, 0.038);
-    if (this.step % 8 === 0) {
-      this.playDrone();
+    if (this.ctx.state === 'suspended') {
+      await this.ctx.resume().catch(() => {});
     }
-    this.step += 1;
+    this.master.gain.cancelScheduledValues(this.ctx.currentTime);
+    this.master.gain.linearRampToValueAtTime(0.58, this.ctx.currentTime + 1.8);
+    this.nextT = Math.max(this.nextT, this.ctx.currentTime + 0.1);
+    clearInterval(this.timerId);
+    this.timerId = setInterval(() => this.sched(), 150);
+    this.sched();
   }
 
   stop() {
@@ -132,6 +145,10 @@ class PatrikaAudioEngine {
     if (this.timerId) {
       clearInterval(this.timerId);
       this.timerId = null;
+    }
+    if (this.ctx && this.master) {
+      this.master.gain.cancelScheduledValues(this.ctx.currentTime);
+      this.master.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.45);
     }
   }
 
