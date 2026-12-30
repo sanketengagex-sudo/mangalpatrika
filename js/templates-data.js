@@ -105,6 +105,258 @@ const PALETTES_BY_COLOR = {
 
 const CORE_INDIAN_TEMPLATES = [
   {
+    slug: 'ganpati-mangalashtak',
+    nameMr: 'श्री गणेश मंगलाष्टक',
+    nameEn: 'Ganpati Mangalashtak',
+    collection: 'indian',
+    layoutMode: 'marathi-scroll',
+    archetype: 'ganpati-scroll',
+    tags: ['indian', 'traditional', 'red', 'floral'],
+    badgeMr: 'मराठी विशेष',
+    badgeEn: 'Marathi Special',
+    badgeType: 'primary',
+    colorTag: 'Maroon, Sky & Gold',
+    motif: 'kalash',
+    dressSwatches: ['#6e1f33', '#c8a04a', '#f4ecdd'],
+    marathiTheme: {
+      hero1: '#9fc3e0',
+      hero2: '#f2d9b8',
+      paper: '#f4ecdd',
+      deity2Variant: 'shiva',
+      deity2Mr: '॥ ॐ नमः शिवाय ॥',
+      deity2En: '|| Om Namah Shivaya ||',
+      kavitaMr: 'आकाशाला शोभा चांदण्यांची,<br>बागेला शोभा फुलांची,<br>मंडपाला शोभा पाहुण्यांची,<br>कृपा करावी लग्नाला येऊन<br>वधू-वरांना शुभाशीर्वाद देण्याची.'
+    },
+    palette: {
+      bg: '#f4ecdd', outerBg: '#6e1f33', surface: '#fbf6ea', primary: '#6e1f33', cardDark: '#6e1f33',
+      accent: '#c8a04a', accentSoft: 'rgba(200,160,74,0.18)', ink: '#3a1a22', border: 'rgba(200,160,74,0.55)',
+      gateBg: 'linear-gradient(180deg, #9fc3e0, #f2d9b8 62%, #f4ecdd)'
+    },
+    sample: {
+      groomMr: 'निखिल ज्ञानदेव गायकवाड', groomEn: 'Nikhil Dnyandev Gaikwad',
+      brideMr: 'कावेरी उद्धव गांजुरे', brideEn: 'Kaveri Uddhav Ganjure',
+      groomParentsMr: 'सौ. अलका व श्री. ज्ञानदेव गायकवाड (अहिल्यानगर)', groomParentsEn: 'Mrs. Alka & Mr. Dnyandev Gaikwad (Ahilyanagar)',
+      brideParentsMr: 'सौ. सुनिता व श्री. उद्धव गांजुरे (बीड)', brideParentsEn: 'Mrs. Sunita & Mr. Uddhav Ganjure (Beed)',
+      dateIso: '2027-02-14T14:10:00',
+      dateDisplayMr: 'रविवार, १४ फेब्रुवारी २०२७ • दुपारी २:१० वा.', dateDisplayEn: 'February 14, 2027 • 2:10 PM',
+      venueMr: 'अंबिका लॉन्स, अहिल्यानगर-जामखेड रोड', venueEn: 'Ambika Lawns, Ahilyanagar-Jamkhed Road',
+      city: 'Ahilyanagar', upiId: 'nikhil.kaveri@okicici',
+      dressCodeMr: 'पारंपरिक पैठणी व शेरवानी / कुर्ता', dressCodeEn: 'Traditional Paithani & Ethnic Wear',
+      storyMr: 'आमच्या घरच्या या मंगल कार्यास आपण सहकुटुंब सहपरिवार उपस्थित राहून नवदाम्पत्यास शुभाशीर्वाद द्यावेत.',
+      storyEn: 'With the blessings of Shree Ganesha & Lord Shiva, our families joyfully invite you to celebrate this sacred union.'
+    }
+  },
+  {
+    slug: 'ashtavinayak-saffron',
+    nameMr: 'अष्टविनायक भगवा',
+    nameEn: 'Ashtavinayak Saffron',
+    collection: 'indian',
+    layoutMode: 'marathi-scroll',
+    archetype: 'ganpati-scroll',
+    tags: ['indian', 'traditional', 'gold'],
+    badgeMr: 'नवीन मराठी',
+    badgeEn: 'New Marathi',
+    badgeType: 'gold',
+    colorTag: 'Saffron & Gold',
+    motif: 'kalash',
+    dressSwatches: ['#9a3412', '#d97706', '#fef3c7'],
+    marathiTheme: {
+      hero1: '#fde68a',
+      hero2: '#fed7aa',
+      paper: '#fffbeb',
+      deity2Variant: 'kalash',
+      deity2Mr: '॥ श्री कुलदैवत प्रसन्न ॥',
+      deity2En: '|| Shree Kuldaivat Prasanna ||',
+      kavitaMr: 'वक्रतुंड महाकाय सूर्यकोटि समप्रभ।<br>निर्विघ्नं कुरु मे देव सर्वकार्येषु सर्वदा॥'
+    },
+    palette: {
+      bg: '#fffbeb', outerBg: '#7c2d12', surface: '#fffdf4', primary: '#9a3412', cardDark: '#7c2d12',
+      accent: '#d97706', accentSoft: 'rgba(217,119,6,0.16)', ink: '#431407', border: 'rgba(217,119,6,0.48)',
+      gateBg: 'linear-gradient(180deg, #fde68a, #fed7aa 60%, #fffbeb)'
+    },
+    sample: {
+      groomMr: 'ओमकार सुरेश कुलकर्णी', groomEn: 'Omkar Suresh Kulkarni',
+      brideMr: 'साक्षी मिलिंद जोशी', brideEn: 'Sakshi Milind Joshi',
+      groomParentsMr: 'सौ. शुभांगी व श्री. सुरेश कुलकर्णी (मोरगाव, पुणे)', groomParentsEn: 'Mrs. Shubhangi & Mr. Suresh Kulkarni (Pune)',
+      brideParentsMr: 'सौ. प्राजक्ता व श्री. मिलिंद जोशी (सातारा)', brideParentsEn: 'Mrs. Prajakta & Mr. Milind Joshi (Satara)',
+      dateIso: '2027-01-28T11:45:00',
+      dateDisplayMr: 'गुरुवार, २८ जानेवारी २०२७ • सकाळी ११:४५ वा.', dateDisplayEn: 'January 28, 2027 • 11:45 AM',
+      venueMr: 'विनायक मंगल कार्यालय, सातारा रोड, पुणे', venueEn: 'Vinayak Heritage Hall, Satara Road, Pune',
+      city: 'Pune', upiId: 'omkar.sakshi@upi',
+      dressCodeMr: 'भगवा, पिवळा आणि सुवर्ण काठ', dressCodeEn: 'Saffron, Turmeric Gold & Traditional Silk',
+      storyMr: 'अष्टविनायकाच्या आशीर्वादाने शुभमंगल सोहळ्याची पवित्र सुरुवात!',
+      storyEn: 'Blessed by Ashtavinayak Ganpati, beginning a lifetime of harmony and devotion.'
+    }
+  },
+  {
+    slug: 'pune-peshwai-darbar',
+    nameMr: 'पुणेरी पेशवाई दरबार',
+    nameEn: 'Puneri Peshwai Darbar',
+    collection: 'indian',
+    layoutMode: 'marathi-scroll',
+    archetype: 'ganpati-scroll',
+    tags: ['indian', 'royal', 'traditional', 'red'],
+    badgeMr: 'शाही मराठी',
+    badgeEn: 'Royal Marathi',
+    badgeType: 'primary',
+    colorTag: 'Paithani Magenta & Gold',
+    motif: 'paithani',
+    dressSwatches: ['#6b0f3f', '#c9972c', '#f7e6f0'],
+    marathiTheme: {
+      hero1: '#e9c8df',
+      hero2: '#f6dec8',
+      paper: '#fdf6ee',
+      deity2Variant: 'kalash',
+      deity2Mr: '॥ श्री दगडूशेठ प्रसन्न ॥',
+      deity2En: '|| Shree Dagadusheth Prasanna ||',
+      kavitaMr: 'सप्तपदीच्या सात पावलांनी बंध जुळले जन्माचे,<br>पैठणीच्या जरतारी काठांवर रंग चढले प्रेमाचे!'
+    },
+    palette: {
+      bg: '#fdf6ee', outerBg: '#570a32', surface: '#fffaf4', primary: '#6b0f3f', cardDark: '#570a32',
+      accent: '#c9972c', accentSoft: 'rgba(201,151,44,0.16)', ink: '#2e081c', border: 'rgba(201,151,44,0.5)',
+      gateBg: 'linear-gradient(180deg, #e9c8df, #f6dec8 60%, #fdf6ee)'
+    },
+    sample: {
+      groomMr: 'अथर्व संजय चितळे', groomEn: 'Atharva Sanjay Chitale',
+      brideMr: 'मैथिली प्रशांत गोखले', brideEn: 'Maithili Prashant Gokhale',
+      groomParentsMr: 'सौ. मेघा व श्री. संजय चितळे (शनिवारवाडा, पुणे)', groomParentsEn: 'Mrs. Megha & Mr. Sanjay Chitale (Pune)',
+      brideParentsMr: 'सौ. अंजली व श्री. प्रशांत गोखले (कोथरूड, पुणे)', brideParentsEn: 'Mrs. Anjali & Mr. Prashant Gokhale (Pune)',
+      dateIso: '2027-02-18T12:15:00',
+      dateDisplayMr: 'गुरुवार, १८ फेब्रुवारी २०२७ • दुपारी १२:१५ वा.', dateDisplayEn: 'February 18, 2027 • 12:15 PM',
+      venueMr: 'पेशवाई हेरिटेज वाडा, पुणे', venueEn: 'Peshwai Heritage Wada, Pune',
+      city: 'Pune', upiId: 'atharva.maithili@upi',
+      dressCodeMr: 'नऊवारी पैठणी व पेशवाई पगडी', dressCodeEn: 'Nauvari Paithani & Peshwai Pagdi',
+      storyMr: 'पुणेरी संस्कृतीचा साज आणि मंगलमय सप्तपदी सोहळा!',
+      storyEn: 'Traditional Puneri grandeur with Ganpati blessings and classical shehnai.'
+    }
+  },
+  {
+    slug: 'tulsi-vrindavan-green',
+    nameMr: 'तुळशी वृंदावन हिरवा',
+    nameEn: 'Tulsi Vrindavan Green',
+    collection: 'indian',
+    layoutMode: 'marathi-scroll',
+    archetype: 'ganpati-scroll',
+    tags: ['indian', 'garden', 'green', 'traditional'],
+    badgeMr: 'नवीन',
+    badgeEn: 'New',
+    badgeType: 'primary',
+    colorTag: 'Emerald & Cream',
+    motif: 'lotus',
+    dressSwatches: ['#14533c', '#c8a04a', '#e9f5ee'],
+    marathiTheme: {
+      hero1: '#b7dfc8',
+      hero2: '#f3e7c9',
+      paper: '#f4faf5',
+      deity2Variant: 'shiva',
+      deity2Mr: '॥ श्री महालक्ष्मी प्रसन्न ॥',
+      deity2En: '|| Shree Mahalaxmi Prasanna ||',
+      kavitaMr: 'तुळशी वृंदावनी दिवा उजळला,<br>अंगणी आनंदाचा सोहळा सजला!'
+    },
+    palette: {
+      bg: '#f4faf5', outerBg: '#0f3d2c', surface: '#ffffff', primary: '#14533c', cardDark: '#0f3d2c',
+      accent: '#c8a04a', accentSoft: 'rgba(20,83,60,0.14)', ink: '#0e2c20', border: 'rgba(200,160,74,0.48)',
+      gateBg: 'linear-gradient(180deg, #b7dfc8, #f3e7c9 60%, #f4faf5)'
+    },
+    sample: {
+      groomMr: 'प्रणव दिलीप सावंत', groomEn: 'Pranav Dilip Sawant',
+      brideMr: 'तेजस्वी सुहास देसाई', brideEn: 'Tejaswi Suhas Desai',
+      groomParentsMr: 'सौ. सुवर्णा व श्री. दिलीप सावंत (कोल्हापूर)', groomParentsEn: 'Mrs. Suvarna & Mr. Dilip Sawant (Kolhapur)',
+      brideParentsMr: 'सौ. स्नेहल व श्री. सुहास देसाई (सांगली)', brideParentsEn: 'Mrs. Snehal & Mr. Suhas Desai (Sangli)',
+      dateIso: '2027-02-22T11:20:00',
+      dateDisplayMr: 'सोमवार, २२ फेब्रुवारी २०२७ • सकाळी ११:२० वा.', dateDisplayEn: 'February 22, 2027 • 11:20 AM',
+      venueMr: 'लक्ष्मी विलास गार्डन, कोल्हापूर', venueEn: 'Laxmi Vilas Heritage Garden, Kolhapur',
+      city: 'Kolhapur', upiId: 'pranav.tejaswi@upi',
+      dressCodeMr: 'हिरवा काठ व मोती आभूषणे', dressCodeEn: 'Emerald Silk & Pearl Accents',
+      storyMr: 'हिरव्यागार निसर्गाच्या सानिध्यात आणि तुळशी वृंदावनाच्या साक्षीने रंगणारा विवाह सोहळा.',
+      storyEn: 'Serene emerald nature blessed by Shree Ganesha & Goddess Mahalaxmi.'
+    }
+  },
+  {
+    slug: 'pandharpur-bhakti-ivory',
+    nameMr: 'विठ्ठल-रखुमाई चंदन',
+    nameEn: 'Pandharpur Sandalwood',
+    collection: 'indian',
+    layoutMode: 'marathi-scroll',
+    archetype: 'ganpati-scroll',
+    tags: ['indian', 'minimalist', 'traditional', 'gold'],
+    badgeMr: 'मराठी विशेष',
+    badgeEn: 'Marathi Classic',
+    badgeType: 'gold',
+    colorTag: 'Sandalwood & Gold',
+    motif: 'kalash',
+    dressSwatches: ['#7c3610', '#c8a04a', '#fdf8ef'],
+    marathiTheme: {
+      hero1: '#e6d3b3',
+      hero2: '#f7ebd5',
+      paper: '#fdf8ef',
+      deity2Variant: 'kalash',
+      deity2Mr: '॥ राम कृष्ण हरी ॥',
+      deity2En: '|| Ram Krishna Hari ||',
+      kavitaMr: 'मंगळ कार्याची गोड ही पर्वणी,<br>विठुरायाची कृपा सदैव राहो सदनी!'
+    },
+    palette: {
+      bg: '#fdf8ef', outerBg: '#5e280a', surface: '#ffffff', primary: '#7c3610', cardDark: '#5e280a',
+      accent: '#c8a04a', accentSoft: 'rgba(200,160,74,0.16)', ink: '#311708', border: 'rgba(124,54,16,0.3)',
+      gateBg: 'linear-gradient(180deg, #e6d3b3, #f7ebd5 60%, #fdf8ef)'
+    },
+    sample: {
+      groomMr: 'सौरभ अविनाश पवार', groomEn: 'Saurabh Avinash Pawar',
+      brideMr: 'मृणाल संतोष भोसले', brideEn: 'Mrunal Santosh Bhosale',
+      groomParentsMr: 'सौ. सुनिता व श्री. अविनाश पवार (सोलापूर)', groomParentsEn: 'Mrs. Sunita & Mr. Avinash Pawar (Solapur)',
+      brideParentsMr: 'सौ. वंदना व श्री. संतोष भोसले (पंढरपूर)', brideParentsEn: 'Mrs. Vandana & Mr. Santosh Bhosale (Pandharpur)',
+      dateIso: '2027-03-01T12:05:00',
+      dateDisplayMr: 'सोमवार, १ मार्च २०२७ • दुपारी १२:०५ वा.', dateDisplayEn: 'March 1, 2027 • 12:05 PM',
+      venueMr: 'चंद्रभागा हेरिटेज लॉन्स, पंढरपूर', venueEn: 'Chandrabhaga Heritage Lawns, Pandharpur',
+      city: 'Solapur', upiId: 'saurabh.mrunal@upi',
+      dressCodeMr: 'चंदन, ऑफ-व्हाईट व सोनेरी काठ', dressCodeEn: 'Sandalwood Cream & Gold',
+      storyMr: 'भक्ती, संस्कार आणि मंगल स्वरांत संपन्न होणारा शुभविवाह सोहळा.',
+      storyEn: 'Pure sandalwood simplicity infused with Marathi spiritual warmth.'
+    }
+  },
+  {
+    slug: 'shivneri-maratha-royal',
+    nameMr: 'शिवनेरी शाही भगवा',
+    nameEn: 'Shivneri Royal Maratha',
+    collection: 'indian',
+    layoutMode: 'marathi-scroll',
+    archetype: 'ganpati-scroll',
+    tags: ['indian', 'royal', 'red', 'traditional'],
+    badgeMr: 'शाही विशेष',
+    badgeEn: 'Royal Edit',
+    badgeType: 'hot',
+    colorTag: 'Crimson Saffron & Gold',
+    motif: 'temple',
+    dressSwatches: ['#8a1c14', '#d4a02c', '#fbead2'],
+    marathiTheme: {
+      hero1: '#f0b892',
+      hero2: '#f9dfc2',
+      paper: '#fbf3e8',
+      deity2Variant: 'shiva',
+      deity2Mr: '॥ जय भवानी जय शिवराय ॥',
+      deity2En: '|| Shree Bhavani Prasanna ||',
+      kavitaMr: 'सह्याद्रीच्या साक्षीने, तुतारीच्या नादात,<br>बांधली गाठ रेशमी दोघांच्या आयुष्यात!'
+    },
+    palette: {
+      bg: '#fbf3e8', outerBg: '#63120c', surface: '#fffaf3', primary: '#8a1c14', cardDark: '#63120c',
+      accent: '#d4a02c', accentSoft: 'rgba(212,160,44,0.18)', ink: '#360c08', border: 'rgba(212,160,44,0.52)',
+      gateBg: 'linear-gradient(180deg, #f0b892, #f9dfc2 60%, #fbf3e8)'
+    },
+    sample: {
+      groomMr: 'तेजस राजेंद्र मोहिते', groomEn: 'Tejas Rajendra Mohite',
+      brideMr: 'ऐश्वर्या प्रकाश निंबाळकर', brideEn: 'Aishwarya Prakash Nimbalkar',
+      groomParentsMr: 'सौ. कल्पना व श्री. राजेंद्र मोहिते (जुन्नर, पुणे)', groomParentsEn: 'Mrs. Kalpana & Mr. Rajendra Mohite (Pune)',
+      brideParentsMr: 'सौ. संगीता व श्री. प्रकाश निंबाळकर (फलटण)', brideParentsEn: 'Mrs. Sangeeta & Mr. Prakash Nimbalkar (Phaltan)',
+      dateIso: '2027-02-19T12:35:00',
+      dateDisplayMr: 'शुक्रवार, १९ फेब्रुवारी २०२७ • दुपारी १२:३५ वा.', dateDisplayEn: 'February 19, 2027 • 12:35 PM',
+      venueMr: 'शिवनेरी राजवाडा दरबार लॉन्स, पुणे', venueEn: 'Shivneri Royal Courtyard Lawns, Pune',
+      city: 'Pune', upiId: 'tejas.aishwarya@upi',
+      dressCodeMr: 'भगवा फेटा व शाही मस्तानी साडी', dressCodeEn: 'Royal Saffron Pheta & Heritage Silk',
+      storyMr: 'तुतारी-चौघड्यांच्या मंगल स्वरांत सजलेला मराठमोळा शाही विवाह सोहळा!',
+      storyEn: 'Regal Maratha heritage celebration with tutari fanfare and sacred blessings.'
+    }
+  },
+  {
     slug: 'peshwai-paithani',
     nameMr: 'पेशवाई पैठणी',
     nameEn: 'Peshwai Paithani',

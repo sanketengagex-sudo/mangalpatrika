@@ -8,6 +8,7 @@ import {
 } from '../svg-art.js';
 import { buildDefaultCeremonies, getDefaultGalleryLabels } from '../templates-data.js';
 import { renderDistinctTemplateArtwork } from './template-artwork.js';
+import { mountMarathiScrollPatrika } from './marathi-scroll-renderer.js';
 import { generateAiWish } from '../ai-wishes.js';
 import { patrikaAudio } from '../audio.js';
 import { store, showToast } from '../store.js';
@@ -189,6 +190,9 @@ function buildEmbeddedCalendarHtml(dateIso, lang, primary) {
 }
 
 export function mountInteractivePatrika(container, { tpl, data, guestName = '', initiallyOpen = false, isPreviewFrame = false }) {
+  if (tpl.layoutMode === 'marathi-scroll' && !isPreviewFrame) {
+    return mountMarathiScrollPatrika(container, { tpl, data, guestName, initiallyOpen });
+  }
   let invLang = store.state.lang;
   let isOpen = initiallyOpen;
   let photoIdx = 0;

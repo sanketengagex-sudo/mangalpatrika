@@ -856,3 +856,364 @@
     padding: 1rem 1.25rem;
   }
 }
+
+/* ==========================================================================
+   MARATHI SCROLL ARCHITECTURE (Inspired by kaveri-nikhil-wedding-invitation)
+   Ganpati Bappa Opening Gate + Deity Arches + Unrolling Scroll + Step Reveals
+   ========================================================================== */
+.ms-wrapper {
+  background: var(--ms-paper, #f4ecdd);
+  color: var(--ms-ink, #3a1a22);
+  font-family: 'Noto Serif Devanagari', 'Tiro Devanagari Marathi', Georgia, serif;
+  text-align: center;
+  position: relative;
+  overflow-x: clip;
+}
+
+.ms-shine {
+  background: linear-gradient(100deg, var(--ms-maroon, #6e1f33) 30%, var(--ms-gold, #c8a04a) 45%, #f5df9e 50%, var(--ms-gold, #c8a04a) 55%, var(--ms-maroon, #6e1f33) 70%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: msShine 6s ease-in-out infinite;
+}
+
+@keyframes msShine {
+  0%, 20% { background-position: 120% 0; }
+  80%, 100% { background-position: -20% 0; }
+}
+
+.ms-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  color: var(--ms-gold, #c8a04a);
+  margin: 0.45rem auto 1.25rem;
+  width: min(290px, 72vw);
+}
+
+.ms-divider::before,
+.ms-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--ms-gold, #c8a04a));
+}
+
+.ms-divider::after { transform: scaleX(-1); }
+
+.ms-divider i {
+  font-style: normal;
+  font-size: 1.15rem;
+  display: inline-block;
+  animation: msSpin 12s linear infinite;
+}
+
+@keyframes msSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* Opening Gate */
+.ms-gate {
+  min-height: calc(100vh - 66px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem 4rem;
+  background: linear-gradient(180deg, var(--ms-hero1, #9fc3e0), var(--ms-hero2, #f2d9b8) 62%, var(--ms-paper, #f4ecdd));
+  color: var(--ms-ink, #3a1a22);
+}
+
+.ms-gate-in {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: 560px;
+}
+
+.ms-gate-orn {
+  font-size: 2.3rem;
+  line-height: 1;
+  color: var(--ms-gold, #c8a04a);
+  animation: msSpin 10s linear infinite;
+}
+
+.ms-gate-bappa {
+  width: 112px;
+  aspect-ratio: 3 / 4;
+  border: 2px solid var(--ms-gold, #c8a04a);
+  border-radius: 999px 999px 10px 10px;
+  overflow: hidden;
+  box-shadow: 0 0 36px rgba(232, 185, 122, 0.55);
+  margin-bottom: 0.35rem;
+}
+
+.ms-gate-names {
+  font-family: 'Tiro Devanagari Marathi', serif;
+  font-size: clamp(2.4rem, 10vw, 4.1rem);
+  line-height: 1.3;
+  margin: 0.15rem 0;
+}
+
+.ms-btn-open {
+  margin-top: 1.15rem;
+  padding: 0.78rem 2.3rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--ms-gold, #c8a04a);
+  background: var(--ms-maroon, #6e1f33);
+  color: #f6e7c1;
+  font-family: 'Tiro Devanagari Marathi', serif;
+  font-size: 1.15rem;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+  animation: msBtnPulse 2.2s ease-in-out infinite;
+}
+
+@keyframes msBtnPulse {
+  50% { box-shadow: 0 0 0 10px rgba(200, 160, 74, 0.22), 0 8px 22px rgba(0, 0, 0, 0.28); }
+}
+
+/* Staggered Hero with Twin Deity Arches */
+.ms-hero {
+  min-height: 92svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 2.5rem 1rem 4rem;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--ms-hero1, #9fc3e0) 0%, var(--ms-hero2, #f2d9b8) 56%, var(--ms-paper, #f4ecdd) 100%);
+}
+
+.ms-deities {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: clamp(1.25rem, 5vw, 2.75rem);
+  margin-bottom: 1rem;
+  position: relative;
+  z-index: 2;
+}
+
+.ms-deity {
+  margin: 0;
+  width: clamp(118px, 32vw, 158px);
+}
+
+.ms-arch {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  position: relative;
+  margin-bottom: 0.75rem;
+  border: 2px solid var(--ms-gold, #c8a04a);
+  border-radius: 999px 999px 10px 10px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 6px rgba(244, 236, 221, 0.55), 0 0 40px rgba(232, 185, 122, 0.48);
+  animation: msGlow 4s ease-in-out infinite;
+}
+
+@keyframes msGlow {
+  50% { box-shadow: inset 0 0 0 6px rgba(244, 236, 221, 0.65), 0 0 58px rgba(240, 200, 128, 0.72); }
+}
+
+.ms-deity figcaption {
+  font-family: 'Tiro Devanagari Marathi', serif;
+  color: var(--ms-maroon, #6e1f33);
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+
+.ms-rise {
+  opacity: 0;
+  transform: translateY(18px);
+  animation: msRise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+  animation-delay: calc(var(--i, 0) * 0.25s + 0.15s);
+}
+
+@keyframes msRise {
+  to { opacity: 1; transform: none; }
+}
+
+.ms-names-h {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0.25rem 0 0;
+  position: relative;
+  z-index: 2;
+}
+
+.ms-nm {
+  display: block;
+  font-family: 'Tiro Devanagari Marathi', serif;
+  font-size: clamp(2.8rem, 11vw, 4.9rem);
+  line-height: 1.28;
+  opacity: 0;
+  animation: msFromL 0.95s cubic-bezier(0.2, 0.7, 0.2, 1) 0.9s forwards;
+}
+
+.ms-nm.r {
+  animation-name: msFromR;
+  animation-delay: 1.3s;
+}
+
+.ms-amp {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: min(230px, 60vw);
+  font-size: 1.55rem;
+  color: var(--ms-gold, #c8a04a);
+  opacity: 0;
+  animation: msPop 0.75s ease 1.1s forwards;
+}
+
+.ms-amp::before,
+.ms-amp::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--ms-gold, #c8a04a));
+}
+
+.ms-amp::after { transform: scaleX(-1); }
+
+@keyframes msFromL { from { opacity: 0; transform: translateX(-42px); } to { opacity: 1; transform: none; } }
+@keyframes msFromR { from { opacity: 0; transform: translateX(42px); } to { opacity: 1; transform: none; } }
+@keyframes msPop { from { opacity: 0; transform: scale(0.45); } to { opacity: 1; transform: none; } }
+
+/* Unrolling Golden Rod Scroll */
+.ms-scroll-wrap {
+  padding: 2.5rem 1rem 3rem;
+}
+
+.ms-scroll-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.ms-rod {
+  width: min(440px, 90vw);
+  height: 22px;
+  border-radius: 11px;
+  background: linear-gradient(#e6c777, #a97c2c);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+  position: relative;
+  z-index: 2;
+}
+
+.ms-rod::before,
+.ms-rod::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  width: 14px;
+  height: 28px;
+  border-radius: 6px;
+  background: #a97c2c;
+}
+
+.ms-rod::before { left: -7px; }
+.ms-rod::after { right: -7px; }
+
+.ms-sheet {
+  width: min(400px, 84vw);
+  color: #f6e7c1;
+  border-inline: 3px double var(--ms-gold, #c8a04a);
+  background: linear-gradient(180deg, var(--ms-maroon, #6e1f33), #561627 100%);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.26);
+  padding: 1.85rem 1.35rem;
+  transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.8s ease;
+}
+
+/* Couple Aura Arch */
+.ms-cwrap {
+  position: relative;
+  width: min(300px, 76vw);
+  margin: 1.5rem auto 0;
+}
+
+.ms-cwrap::before {
+  content: "";
+  position: absolute;
+  inset: -16px;
+  border: 1px dashed var(--ms-gold, #c8a04a);
+  border-radius: 999px 999px 24px 24px;
+}
+
+.ms-cframe {
+  padding: 8px;
+  border-radius: 999px 999px 14px 14px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28);
+  background: linear-gradient(145deg, #f6e3a6, #b98a35 45%, #f6e3a6 70%, #a97c2c);
+}
+
+.ms-cin {
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border: 3px solid var(--ms-maroon, #6e1f33);
+  border-radius: 999px 999px 8px 8px;
+  background: var(--ms-maroon, #6e1f33);
+}
+
+/* Arched Event Cards */
+.ms-cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.5rem;
+  margin: 1.5rem auto;
+  max-width: 920px;
+}
+
+.ms-ev {
+  width: min(270px, 86vw);
+  background: var(--ms-card, #fbf6ea);
+  border: 1.5px solid var(--ms-gold, #c8a04a);
+  border-radius: 999px 999px 12px 12px;
+  padding: 3rem 1.25rem 1.65rem;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+  position: relative;
+}
+
+.ms-ev::before {
+  content: "❀";
+  position: absolute;
+  top: 1.15rem;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--ms-gold, #c8a04a);
+  font-size: 1.35rem;
+}
+
+/* Illustrated Vector Road Map Card */
+.ms-mapcard {
+  display: block;
+  width: min(440px, 92vw);
+  margin: 1.5rem auto 0;
+  text-decoration: none;
+  color: inherit;
+  background: var(--ms-card, #fbf6ea);
+  border: 1.5px solid var(--ms-gold, #c8a04a);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.14);
+}
+
+/* Scroll Reveal Step-by-Step Transition */
+.ms-reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.85s ease, transform 0.85s ease;
+}
+
+.ms-reveal.in {
+  opacity: 1;
+  transform: none;
+}

@@ -10,11 +10,10 @@ export function renderHomePage(container) {
   const phoneRightTpl = TEMPLATES[1]; // Rajwada Maroon
   const switcherTemplates = [TEMPLATES[0], TEMPLATES[1], TEMPLATES[2], TEMPLATES[4], TEMPLATES[5]];
   const carouselList = [
-    TEMPLATES[0], TEMPLATES[1],
+    TEMPLATES[0], TEMPLATES[1], TEMPLATES[2], TEMPLATES[3],
     ...TEMPLATES.filter((x) => [
-      'minimalism-dark-red', 'mahal-gold', 'mandap-darkred', 'jasmine-green',
-      'qasr-blue', 'baroque-gold', 'glass-garden-pink', 'toran-white',
-      'ganesha-yellow', 'dragon-phoenix-red'
+      'peshwai-paithani', 'rajwada-maroon', 'minimalism-dark-red', 'mahal-gold',
+      'mandap-darkred', 'qasr-blue'
     ].includes(x.slug))
   ].slice(0, 10);
   let switcherIdx = 0;

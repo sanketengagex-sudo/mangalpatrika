@@ -218,3 +218,89 @@ export function getWrappedGiftBoxSvg(primary = '#511419', accent = '#c5922f') {
       <circle cx="90" cy="42" r="6" fill="${accent}"/>
     </svg>`;
 }
+
+// Devotional Ganpati Bappa Vector Portrait for Marathi Scroll Deity Arch
+export function getGanpatiBappaSvg(primary = '#6e1f33', accent = '#c8a04a') {
+  return `
+    <svg viewBox="0 0 180 240" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="gb-halo" cx="50%" cy="38%" r="52%">
+          <stop offset="0%" stop-color="#fff8dc"/>
+          <stop offset="55%" stop-color="#f5cf7b"/>
+          <stop offset="100%" stop-color="#d4954a"/>
+        </radialGradient>
+        <linearGradient id="gb-crown" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ffe89e"/>
+          <stop offset="100%" stop-color="#b87e24"/>
+        </linearGradient>
+      </defs>
+      <rect width="180" height="240" fill="url(#gb-halo)"/>
+      <!-- Sacred Aura Rings -->
+      <circle cx="90" cy="96" r="66" fill="none" stroke="#fff6d6" stroke-width="2" stroke-dasharray="5 4" opacity="0.85"/>
+      <circle cx="90" cy="96" r="54" fill="#fff3c4" opacity="0.45"/>
+      <!-- Mukut (Golden Crown) -->
+      <polygon points="90,18 112,52 68,52" fill="url(#gb-crown)" stroke="${primary}" stroke-width="1.5"/>
+      <rect x="64" y="50" width="52" height="12" rx="4" fill="url(#gb-crown)" stroke="${primary}" stroke-width="1.5"/>
+      <circle cx="90" cy="40" r="4" fill="${primary}"/>
+      <!-- Large Sacred Ears -->
+      <ellipse cx="48" cy="96" rx="22" ry="30" transform="rotate(-12 48 96)" fill="#e8926b" stroke="${primary}" stroke-width="1.6"/>
+      <ellipse cx="132" cy="96" rx="22" ry="30" transform="rotate(12 132 96)" fill="#e8926b" stroke="${primary}" stroke-width="1.6"/>
+      <ellipse cx="49" cy="98" rx="12" ry="18" transform="rotate(-12 49 98)" fill="#f4b596"/>
+      <ellipse cx="131" cy="98" rx="12" ry="18" transform="rotate(12 131 98)" fill="#f4b596"/>
+      <!-- Face & Forehead Tilak -->
+      <circle cx="90" cy="96" r="34" fill="#f3a683" stroke="${primary}" stroke-width="1.6"/>
+      <!-- Eyes -->
+      <ellipse cx="75" cy="88" rx="5" ry="3" fill="#2b0d13"/>
+      <ellipse cx="105" cy="88" rx="5" ry="3" fill="#2b0d13"/>
+      <!-- Kumkum Tilak -->
+      <path d="M84 69 L96 69 M85 74 L95 74" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="90" cy="77" r="3.2" fill="#b91c1c"/>
+      <!-- Curved Trunk -->
+      <path d="M84 98 C82 118, 72 132, 86 138 C98 142, 102 128, 94 124" fill="none" stroke="#e28760" stroke-width="13" stroke-linecap="round"/>
+      <path d="M84 98 C82 118, 72 132, 86 138 C98 142, 102 128, 94 124" fill="none" stroke="${primary}" stroke-width="1.5" stroke-linecap="round"/>
+      <!-- Tusks -->
+      <path d="M74 106 Q66 114 70 120" fill="none" stroke="#fffdf5" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M106 106 Q112 112 110 116" fill="none" stroke="#fffdf5" stroke-width="3.5" stroke-linecap="round"/>
+      <!-- Silk Pitambar & Garland -->
+      <path d="M44 210 C48 156, 132 156, 136 210 Z" fill="${primary}" stroke="${accent}" stroke-width="2"/>
+      <path d="M62 152 Q90 192 118 152" fill="none" stroke="#f59e0b" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 7"/>
+      <!-- Lotus Pedestal -->
+      <path d="M36 218 Q90 200 144 218 Q90 232 36 218 Z" fill="#db2777" stroke="${accent}" stroke-width="1.5"/>
+    </svg>`;
+}
+
+// Second Deity / Sacred Emblem Portrait (Shivling / Kalash-Swastik / Kuldaivat)
+export function getSecondDeitySvg(primary = '#6e1f33', accent = '#c8a04a', variant = 'shiva') {
+  return `
+    <svg viewBox="0 0 180 240" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="sd-halo" cx="50%" cy="38%" r="54%">
+          <stop offset="0%" stop-color="#fff8dc"/>
+          <stop offset="55%" stop-color="#e9c88a"/>
+          <stop offset="100%" stop-color="#a86d3b"/>
+        </radialGradient>
+      </defs>
+      <rect width="180" height="240" fill="url(#sd-halo)"/>
+      <circle cx="90" cy="98" r="62" fill="none" stroke="#fff6d6" stroke-width="1.8" stroke-dasharray="4 4"/>
+      ${variant === 'kalash' ? `
+        <path d="M62 110 C62 90, 118 90, 118 110 L110 165 C110 178, 70 178, 70 165 Z" fill="${primary}" stroke="${accent}" stroke-width="2.5"/>
+        <ellipse cx="90" cy="86" rx="18" ry="15" fill="#92400e" stroke="${accent}" stroke-width="2"/>
+        <path d="M54 94 C64 72, 76 74, 80 88" fill="none" stroke="#15803d" stroke-width="4" stroke-linecap="round"/>
+        <path d="M126 94 C116 72, 104 74, 100 88" fill="none" stroke="#15803d" stroke-width="4" stroke-linecap="round"/>
+        <text x="90" y="142" text-anchor="middle" font-size="26" fill="${accent}">ॐ</text>
+      ` : `
+        <!-- Crescent Moon & Trishul Halo -->
+        <path d="M116 54 A16 16 0 1 1 98 72 A12 12 0 1 0 116 54Z" fill="#fffdf0"/>
+        <!-- Sacred Shivlingam with Tripundra -->
+        <path d="M64 148 L64 96 C64 66, 116 66, 116 96 L116 148 Z" fill="#2d1a20" stroke="${accent}" stroke-width="2"/>
+        <path d="M74 96 L106 96 M74 104 L106 104 M74 112 L106 112" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
+        <circle cx="90" cy="104" r="4" fill="#dc2626"/>
+        <!-- Yonipitha Base -->
+        <path d="M36 148 L148 148 L138 172 L46 172 Z" fill="#44262e" stroke="${accent}" stroke-width="2"/>
+        <rect x="66" y="172" width="48" height="24" rx="4" fill="#2d1a20" stroke="${accent}" stroke-width="1.8"/>
+        <!-- Bel Leaf & Marigold Garland -->
+        <path d="M68 124 Q90 144 112 124" fill="none" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 6"/>
+      `}
+      <path d="M34 214 Q90 198 146 214" fill="none" stroke="${accent}" stroke-width="2.5"/>
+    </svg>`;
+}
