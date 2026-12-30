@@ -42,6 +42,12 @@ function buildInitialCustom(tplSlug = 'rajwada-maroon') {
     brideUpiId: tpl.sample.brideUpiId || tpl.sample.upiId.replace(/^[^.]+/, 'bride'),
     groomQrImage: '',
     brideQrImage: '',
+    deity1Image: '',
+    deity2Image: '',
+    deity1CaptionMr: '',
+    deity1CaptionEn: '',
+    deity2CaptionMr: '',
+    deity2CaptionEn: '',
     customPhotos: [],
     customMusicName: ''
   };
@@ -241,7 +247,13 @@ export function encodeSharePayload(custom, isApproved = false) {
       se: custom.storyEn,
       u: custom.upiId,
       gu: custom.groomUpiId || custom.upiId,
-      bu: custom.brideUpiId || custom.upiId
+      bu: custom.brideUpiId || custom.upiId,
+      d1u: custom.deity1Image && !custom.deity1Image.startsWith('data:') ? custom.deity1Image : '',
+      d2u: custom.deity2Image && !custom.deity2Image.startsWith('data:') ? custom.deity2Image : '',
+      d1cm: custom.deity1CaptionMr || '',
+      d1ce: custom.deity1CaptionEn || '',
+      d2cm: custom.deity2CaptionMr || '',
+      d2ce: custom.deity2CaptionEn || ''
     };
     const bytes = new TextEncoder().encode(JSON.stringify(slim));
     let bin = '';
@@ -280,7 +292,13 @@ export function decodeSharePayload(encoded) {
       storyEn: slim.se,
       upiId: slim.u,
       groomUpiId: slim.gu || slim.u,
-      brideUpiId: slim.bu || slim.u
+      brideUpiId: slim.bu || slim.u,
+      deity1Image: slim.d1u || '',
+      deity2Image: slim.d2u || '',
+      deity1CaptionMr: slim.d1cm || '',
+      deity1CaptionEn: slim.d1ce || '',
+      deity2CaptionMr: slim.d2cm || '',
+      deity2CaptionEn: slim.d2ce || ''
     };
   } catch {
     return null;

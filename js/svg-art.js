@@ -238,15 +238,19 @@ export function getSwastikSvg(color = '#c8a04a', size = 24) {
     </svg>`;
 }
 
-// Devotional Ganpati Bappa Portrait for Marathi Scroll Deity Arch
-export function getGanpatiBappaSvg(primary = '#6e1f33', accent = '#c8a04a') {
-  return `<img src="./assets/deity-ganpati.jpg" alt="॥ श्री गणेशाय नमः ॥" loading="eager" style="width:100%;height:100%;object-fit:cover;object-position:center top;display:block;" />`;
+// Devotional Ganpati Bappa Portrait for Marathi Scroll Deity Arch (supports uploaded file or custom link)
+export function getGanpatiBappaSvg(primary = '#6e1f33', accent = '#c8a04a', customSrc = '') {
+  const safeCustom = customSrc ? String(customSrc).trim().replace(/"/g, '&quot;') : '';
+  const src = safeCustom || './assets/deity-ganpati.jpg';
+  return `<img src="${src}" alt="॥ श्री गणेशाय नमः ॥" loading="eager" onerror="this.onerror=null;this.src='./assets/deity-ganpati.jpg';" style="width:100%;height:100%;object-fit:cover;object-position:center top;display:block;" />`;
 }
 
-// Devotional Shambhu Mahadev (Lord Shiva) Portrait & Sacred Kalash
-export function getSecondDeitySvg(primary = '#6e1f33', accent = '#c8a04a', variant = 'shiva') {
-  if (variant !== 'kalash') {
-    return `<img src="./assets/deity-shambhu.jpg" alt="॥ ॐ नमः शिवाय ॥" loading="eager" style="width:100%;height:100%;object-fit:cover;object-position:center top;display:block;" />`;
+// Devotional Shambhu Mahadev (Lord Shiva) Portrait & Sacred Kalash (supports uploaded file or custom link)
+export function getSecondDeitySvg(primary = '#6e1f33', accent = '#c8a04a', variant = 'shiva', customSrc = '') {
+  const safeCustom = customSrc ? String(customSrc).trim().replace(/"/g, '&quot;') : '';
+  if (safeCustom || variant !== 'kalash') {
+    const src = safeCustom || './assets/deity-shambhu.jpg';
+    return `<img src="${src}" alt="॥ ॐ नमः शिवाय ॥" loading="eager" onerror="this.onerror=null;this.src='./assets/deity-shambhu.jpg';" style="width:100%;height:100%;object-fit:cover;object-position:center top;display:block;" />`;
   }
   return `
     <svg viewBox="0 0 180 240" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">

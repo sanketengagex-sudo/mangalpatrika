@@ -293,6 +293,53 @@ export function renderCreateStudioPage(container, queryParams = {}) {
               <textarea data-field="storyMr" class="form-textarea" rows="2">${c.storyMr}</textarea>
             </div>
 
+            <!-- 4B. Custom Deity Photos (Upload Image OR Paste Image URL Link) -->
+            <div style="margin:0.85rem 0;padding:1rem;border-radius:12px;background:var(--mp-bg-100);border:1px dashed var(--mp-border);">
+              <h4 style="margin:0 0 0.35rem;font-size:0.92rem;color:var(--mp-primary);">
+                🙏 ${lang === 'en' ? '3B. Deity / Devotional Photos (Upload File or Paste Image URL)' : '३ब. देवाचे फोटो आणि मंत्र (फोटो अपलोड करा किंवा फोटो लिंक टाका)'}
+              </h4>
+              <p class="text-muted" style="font-size:0.78rem;margin:0 0 0.75rem;">
+                ${lang === 'en'
+                  ? 'Customize the left & right sacred arch photos (e.g. Ganpati Bappa & Shambhu Mahadev or your Kuldaivat) by uploading a file or pasting an image URL.'
+                  : 'वरच्या दोन सोनेरी कमानींसाठी तुमचे आवडते देवाचे फोटो (गणपती बाप्पा, शंभू महादेव किंवा कुलदैवत) अपलोड करा किंवा थेट फोटोची लिंक पेस्ट करा.'}
+              </p>
+              <div class="form-grid-2">
+                <!-- Deity 1 -->
+                <div style="padding:0.75rem;border-radius:10px;background:var(--mp-card);border:1px solid var(--mp-border);">
+                  <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:0.55rem;">
+                    <img id="studio-deity1-preview" src="${c.deity1Image || './assets/deity-ganpati.jpg'}" alt="Deity 1" style="width:46px;height:60px;object-fit:cover;border-radius:999px 999px 4px 4px;border:1.5px solid var(--mp-gold);" />
+                    <div>
+                      <div style="font-weight:800;font-size:0.84rem;color:var(--mp-primary);">${lang === 'en' ? 'Left Deity Arch (Deity 1)' : 'डावा देव फोटो (गणपती / इष्टदेव)'}</div>
+                      ${c.deity1Image ? `<button type="button" id="studio-deity1-clear" class="btn btn-ghost btn-sm" style="padding:0.15rem 0.45rem;font-size:0.72rem;margin-top:0.2rem;">✕ ${lang === 'en' ? 'Reset Default' : 'मूळ फोटो ठेवा'}</button>` : `<small class="text-muted" style="font-size:0.72rem;">${lang === 'en' ? 'Default: Ganpati Bappa' : 'सध्या: मूळ गणपती बाप्पा'}</small>`}
+                    </div>
+                  </div>
+                  <label class="form-label" style="font-size:0.76rem;">${lang === 'en' ? 'Upload Photo File' : 'फोटो अपलोड करा'}</label>
+                  <input type="file" id="studio-deity1-upload" accept="image/*" class="form-input" style="margin-bottom:0.45rem;" />
+                  <label class="form-label" style="font-size:0.76rem;">${lang === 'en' ? 'Or Paste Image Link (URL)' : 'किंवा फोटोची लिंक (URL) टाका'}</label>
+                  <input type="url" data-field="deity1Image" id="studio-deity1-url" class="form-input" value="${c.deity1Image && !c.deity1Image.startsWith('data:') ? c.deity1Image : ''}" placeholder="https://.../ganpati.jpg" style="margin-bottom:0.45rem;" />
+                  <label class="form-label" style="font-size:0.76rem;">${lang === 'en' ? 'Caption Below Arch' : 'प्रतिमेखालील मंत्र (मराठी)'}</label>
+                  <input type="text" data-field="deity1CaptionMr" class="form-input" value="${c.deity1CaptionMr || ''}" placeholder="॥ श्री गणेशाय नमः ॥" />
+                </div>
+
+                <!-- Deity 2 -->
+                <div style="padding:0.75rem;border-radius:10px;background:var(--mp-card);border:1px solid var(--mp-border);">
+                  <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:0.55rem;">
+                    <img id="studio-deity2-preview" src="${c.deity2Image || './assets/deity-shambhu.jpg'}" alt="Deity 2" style="width:46px;height:60px;object-fit:cover;border-radius:999px 999px 4px 4px;border:1.5px solid var(--mp-gold);" />
+                    <div>
+                      <div style="font-weight:800;font-size:0.84rem;color:var(--mp-primary);">${lang === 'en' ? 'Right Deity Arch (Deity 2)' : 'उजवा देव फोटो (शंभू महादेव / कुलदैवत)'}</div>
+                      ${c.deity2Image ? `<button type="button" id="studio-deity2-clear" class="btn btn-ghost btn-sm" style="padding:0.15rem 0.45rem;font-size:0.72rem;margin-top:0.2rem;">✕ ${lang === 'en' ? 'Reset Default' : 'मूळ फोटो ठेवा'}</button>` : `<small class="text-muted" style="font-size:0.72rem;">${lang === 'en' ? 'Default: Shambhu Mahadev' : 'सध्या: मूळ शंभू महादेव'}</small>`}
+                    </div>
+                  </div>
+                  <label class="form-label" style="font-size:0.76rem;">${lang === 'en' ? 'Upload Photo File' : 'फोटो अपलोड करा'}</label>
+                  <input type="file" id="studio-deity2-upload" accept="image/*" class="form-input" style="margin-bottom:0.45rem;" />
+                  <label class="form-label" style="font-size:0.76rem;">${lang === 'en' ? 'Or Paste Image Link (URL)' : 'किंवा फोटोची लिंक (URL) टाका'}</label>
+                  <input type="url" data-field="deity2Image" id="studio-deity2-url" class="form-input" value="${c.deity2Image && !c.deity2Image.startsWith('data:') ? c.deity2Image : ''}" placeholder="https://.../shambhu.jpg" style="margin-bottom:0.45rem;" />
+                  <label class="form-label" style="font-size:0.76rem;">${lang === 'en' ? 'Caption Below Arch' : 'प्रतिमेखालील मंत्र (मराठी)'}</label>
+                  <input type="text" data-field="deity2CaptionMr" class="form-input" value="${c.deity2CaptionMr || ''}" placeholder="॥ ॐ नमः शिवाय ॥" />
+                </div>
+              </div>
+            </div>
+
             <!-- 5. Upload Background Music (MP3 / WAV / M4A) -->
             <div class="form-group" style="margin-top:0.85rem;padding:1rem;border-radius:12px;background:var(--mp-bg-100);border:1px dashed var(--mp-border);">
               <label class="form-label" style="color:var(--mp-primary);font-size:0.9rem;">
@@ -489,6 +536,28 @@ export function renderCreateStudioPage(container, queryParams = {}) {
   }
   bindQrUpload('#studio-qr-groom-upload', '#studio-qr-groom-clear', 'groomQrImage', lang === 'en' ? 'Groom' : 'वर पक्ष');
   bindQrUpload('#studio-qr-bride-upload', '#studio-qr-bride-clear', 'brideQrImage', lang === 'en' ? 'Bride' : 'वधू पक्ष');
+
+  // Deity 1 & 2 Photo File Upload + Link Preview
+  function bindDeityControls(fileId, clearId, urlId, prevId, fieldName, defaultSrc, labelText) {
+    container.querySelector(fileId)?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const compressed = await compressImageFile(file, 720);
+      store.updateCustom({ [fieldName]: compressed });
+      showToast(lang === 'en' ? `${labelText} photo uploaded!` : `${labelText} फोटो अपलोड झाला! 🙏`);
+      renderCreateStudioPage(container, queryParams);
+    });
+    container.querySelector(urlId)?.addEventListener('input', (e) => {
+      const prevEl = container.querySelector(prevId);
+      if (prevEl) prevEl.src = e.target.value.trim() || defaultSrc;
+    });
+    container.querySelector(clearId)?.addEventListener('click', () => {
+      store.updateCustom({ [fieldName]: '' });
+      renderCreateStudioPage(container, queryParams);
+    });
+  }
+  bindDeityControls('#studio-deity1-upload', '#studio-deity1-clear', '#studio-deity1-url', '#studio-deity1-preview', 'deity1Image', './assets/deity-ganpati.jpg', lang === 'en' ? 'Deity 1' : 'डावा देव');
+  bindDeityControls('#studio-deity2-upload', '#studio-deity2-clear', '#studio-deity2-url', '#studio-deity2-preview', 'deity2Image', './assets/deity-shambhu.jpg', lang === 'en' ? 'Deity 2' : 'उजवा देव');
 
   container.querySelector('#studio-photo-upload')?.addEventListener('change', (e) => {
     const existing = Array.isArray(store.state.custom.customPhotos) ? store.state.custom.customPhotos : [];

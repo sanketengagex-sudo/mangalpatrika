@@ -51,13 +51,13 @@ export function renderDistinctTemplateArtwork(tpl, dataOverride = null, lang = '
         <div style="background:linear-gradient(180deg,${h1} 0%,${h2} 55%,${p.bg} 100%);color:${p.ink};min-height:100%;padding:${isHero ? '1.3rem 1rem' : '0.62rem 0.45rem'};text-align:center;position:relative;">
           <div style="display:flex;justify-content:center;gap:0.55rem;margin-bottom:0.45rem;">
             <div style="width:${isHero ? 76 : 46}px;aspect-ratio:3/4;border:1.5px solid ${p.accent};border-radius:999px 999px 6px 6px;overflow:hidden;box-shadow:0 0 14px rgba(232,185,122,0.5);">
-              ${getGanpatiBappaSvg(p.primary, p.accent)}
+              ${getGanpatiBappaSvg(p.primary, p.accent, s.deity1Image || '')}
             </div>
             <div style="width:${isHero ? 76 : 46}px;aspect-ratio:3/4;border:1.5px solid ${p.accent};border-radius:999px 999px 6px 6px;overflow:hidden;box-shadow:0 0 14px rgba(232,185,122,0.5);">
-              ${getSecondDeitySvg(p.primary, p.accent, ms.deity2Variant || 'shiva')}
+              ${getSecondDeitySvg(p.primary, p.accent, ms.deity2Variant || 'shiva', s.deity2Image || '')}
             </div>
           </div>
-          <div style="font-size:${isHero ? '0.72rem' : '0.48rem'};font-weight:700;color:${p.primary};">${t(lang, 'ganeshInvocation')}</div>
+          <div style="font-size:${isHero ? '0.72rem' : '0.48rem'};font-weight:700;color:${p.primary};">${lang === 'en' ? (s.deity1CaptionEn || t(lang, 'ganeshInvocation')) : (s.deity1CaptionMr || t(lang, 'ganeshInvocation'))}</div>
           <h2 style="font-family:'Tiro Devanagari Marathi',serif;font-size:${isHero ? '2rem' : '1.16rem'};color:${p.primary};margin:0.2rem 0;line-height:1.18;">
             ${bride}<br/><span style="color:${p.accent};font-size:0.7em;display:inline-flex;align-items:center;justify-content:center;">${sepStacked}</span><br/>${groom}
           </h2>

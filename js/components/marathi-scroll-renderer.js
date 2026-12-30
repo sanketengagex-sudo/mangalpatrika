@@ -42,9 +42,13 @@ export function mountMarathiScrollPatrika(container, { tpl, data, guestName = ''
   const maroon = p.primary || '#6e1f33';
   const gold = p.accent || '#c8a04a';
   const ink = p.ink || '#3a1a22';
+  const deity1Img = data.deity1Image || '';
+  const deity2Img = data.deity2Image || '';
   const deity2Variant = msTheme.deity2Variant || 'shiva';
-  const deity2CaptionMr = msTheme.deity2Mr || '॥ ॐ नमः शिवाय ॥';
-  const deity2CaptionEn = msTheme.deity2En || '|| Om Namah Shivaya ||';
+  const deity1CaptionMr = data.deity1CaptionMr || '';
+  const deity1CaptionEn = data.deity1CaptionEn || '';
+  const deity2CaptionMr = data.deity2CaptionMr || msTheme.deity2Mr || '॥ ॐ नमः शिवाय ॥';
+  const deity2CaptionEn = data.deity2CaptionEn || msTheme.deity2En || '|| Om Namah Shivaya ||';
   const kavitaMr = msTheme.kavitaMr || 'आकाशाला शोभा चांदण्यांची,<br>बागेला शोभा फुलांची,<br>मंडपाला शोभा पाहुण्यांची,<br>कृपा करावी लग्नाला येऊन<br>वधू-वरांना शुभाशीर्वाद देण्याची.';
   const kavitaEn = msTheme.kavitaEn || 'As stars adorn the evening sky,<br>and blossoms grace the garden fair,<br>your cherished presence fills our mandap<br>with timeless love and blessings rare.';
 
@@ -76,9 +80,9 @@ export function mountMarathiScrollPatrika(container, { tpl, data, guestName = ''
         <div class="ms-gate" style="${vars}">
           <div class="ms-gate-in">
             <div class="ms-gate-orn" aria-hidden="true">❀</div>
-            <div class="ms-gate-bappa">${getGanpatiBappaSvg(maroon, gold)}</div>
+            <div class="ms-gate-bappa">${getGanpatiBappaSvg(maroon, gold, deity1Img)}</div>
             <div style="font-family:'Tiro Devanagari Marathi',serif;font-size:1.22rem;color:${maroon};font-weight:600;">
-              ${t(invLang, 'ganeshInvocation')}
+              ${invLang === 'en' ? (deity1CaptionEn || t(invLang, 'ganeshInvocation')) : (deity1CaptionMr || t(invLang, 'ganeshInvocation'))}
             </div>
             <div class="ms-gate-names" style="display:flex;align-items:center;justify-content:center;gap:0.65rem;flex-wrap:wrap;">
               <span class="ms-shine">${brideFirst}</span>
@@ -145,11 +149,11 @@ export function mountMarathiScrollPatrika(container, { tpl, data, guestName = ''
 
           <div class="ms-deities">
             <figure class="ms-deity ms-rise" style="--i:0">
-              <div class="ms-arch-wrap"><div class="ms-arch">${getGanpatiBappaSvg(maroon, gold)}</div></div>
-              <figcaption>${t(invLang, 'ganeshInvocation')}</figcaption>
+              <div class="ms-arch-wrap"><div class="ms-arch">${getGanpatiBappaSvg(maroon, gold, deity1Img)}</div></div>
+              <figcaption>${invLang === 'en' ? (deity1CaptionEn || t(invLang, 'ganeshInvocation')) : (deity1CaptionMr || t(invLang, 'ganeshInvocation'))}</figcaption>
             </figure>
             <figure class="ms-deity ms-rise" style="--i:1">
-              <div class="ms-arch-wrap"><div class="ms-arch">${getSecondDeitySvg(maroon, gold, deity2Variant)}</div></div>
+              <div class="ms-arch-wrap"><div class="ms-arch">${getSecondDeitySvg(maroon, gold, deity2Variant, deity2Img)}</div></div>
               <figcaption>${invLang === 'en' ? deity2CaptionEn : deity2CaptionMr}</figcaption>
             </figure>
           </div>
