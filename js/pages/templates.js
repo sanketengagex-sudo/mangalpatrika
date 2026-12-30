@@ -218,7 +218,7 @@ export function renderTemplateDetailPage(container, slug) {
                 <li>${lang === 'en' ? 'Bilingual Marathi & English Switcher' : 'शुद्ध मराठी आणि इंग्रजी द्विभाषिक पर्याय'}</li>
                 <li>${lang === 'en' ? '9-Photo 3D Coverflow Gallery & Custom Music Upload' : '९-फोटो ३D गॅलरी व आवडते संगीत अपलोड'}</li>
                 <li>${lang === 'en' ? 'Monday-First Heart Calendar, Schedule & Embedded Map' : 'सोमवार-प्रथम हृदय दिनदर्शिका, वेळापत्रक व थेट नकाशा'}</li>
-                <li>${lang === 'en' ? 'RSVP Modal, AI Guestbook & Dual Groom/Bride QR Aher' : 'उपस्थिती नोंदणी, शुभेच्छा वही व वर-वधू दोन्ही QR अहेर'}</li>
+                <li>${lang === 'en' ? 'RSVP Modal, AI Guestbook & Dual Groom/Bride QR Aher' : 'उपस्थिती नोंदणी, शुभेच्छा वही व वर-वधू दोन्ही QR आहेर'}</li>
               </ul>
             </div>
           </div>

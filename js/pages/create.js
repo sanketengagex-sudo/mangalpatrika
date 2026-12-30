@@ -205,7 +205,7 @@ export function renderCreateStudioPage(container, queryParams = {}) {
 
             <!-- 4. Muhurat & Venue -->
             <h3 style="margin:1rem 0 0.75rem;font-size:1rem;color:var(--mp-primary);">
-              📅 ${lang === 'en' ? '3. Muhurat, Venue & UPI Aher' : '३. शुभ मुहूर्त, स्थळ आणि UPI अहेर'}
+              📅 ${lang === 'en' ? '3. Muhurat, Venue & UPI Aher' : '३. शुभ मुहूर्त, स्थळ आणि UPI आहेर'}
             </h3>
             <div class="form-grid-2">
               <div class="form-group">
@@ -229,7 +229,7 @@ export function renderCreateStudioPage(container, queryParams = {}) {
             <!-- Dual QR Upload: Groom Guests & Bride Guests -->
             <div style="margin:0.95rem 0;padding:1rem;border-radius:12px;background:var(--mp-bg-100);border:1px dashed var(--mp-border);">
               <h4 style="margin:0 0 0.75rem;font-size:0.92rem;color:var(--mp-primary);">
-                🎁 ${lang === 'en' ? 'Aher / Gift QR Codes (Groom & Bride Guests)' : 'अहेर / भेटवस्तू QR कोड अपलोड (वर पक्ष व वधू पक्ष)'}
+                🎁 ${lang === 'en' ? 'Aher / Gift QR Codes (Groom & Bride Guests)' : 'आहेर / भेटवस्तू QR कोड अपलोड (वर पक्ष व वधू पक्ष)'}
               </h4>
               <div class="form-grid-2">
                 <!-- Groom QR -->

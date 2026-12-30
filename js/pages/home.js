@@ -38,7 +38,7 @@ export function renderHomePage(container) {
   ] : [
     {
       q: 'साध्या PDF किंवा फोटो लग्नपत्रिकेपेक्षा डिजिटल मंगलपत्रिका का उत्तम आहे?',
-      a: 'साधी PDF मोबाईलवर झूम करावी लागते आणि त्यात बदल करता येत नाहीत. मंगलपत्रिकेत थेट Google Maps लोकेशन, हळद-मेहंदी-संगीत वेळापत्रक, ३D फोटो अल्बम, मराठी/English भाषा बदल, RSVP आणि UPI अहेर QR बॉक्स एकाच लिंकवर मिळतो!'
+      a: 'साधी PDF मोबाईलवर झूम करावी लागते आणि त्यात बदल करता येत नाहीत. मंगलपत्रिकेत थेट Google Maps लोकेशन, हळद-मेहंदी-संगीत वेळापत्रक, ३D फोटो अल्बम, मराठी/English भाषा बदल, RSVP आणि UPI आहेर QR बॉक्स एकाच लिंकवर मिळतो!'
     },
     {
       q: 'सर्व माहिती भरल्यानंतर मला टेम्पलेट डिझाइन बदलता येईल का?',
@@ -237,7 +237,7 @@ export function renderHomePage(container) {
             { icon: '📍', titleMr: 'Google Maps थेट दिशा', titleEn: '1-Click Venue Navigation', descMr: 'बाहेरगावाहून येणाऱ्या पाहुण्यांना लग्नमंडपाचा अचूक पत्ता व थेट गुगल मॅप दिशा.', descEn: 'Instant Google Maps routing so outstation guests arrive effortlessly.' },
             { icon: '📸', titleMr: '३D फ्लिप फोटो अल्बम', titleEn: '3D Flip Photo Gallery', descMr: 'साखरपुडा आणि प्री-वेडिंग फोटोसाठी आकर्षक ३D फ्लिप होणारा डिजिटल अल्बम.', descEn: 'Interactive 3D card-flip gallery for pre-wedding and engagement memories.' },
             { icon: '✨', titleMr: 'AI मराठी शुभेच्छा वही', titleEn: 'AI Bilingual Guestbook', descMr: 'पाहुणे एका क्लिकवर सुंदर मराठी किंवा English शुभेच्छा तयार करून वहीत लिहू शकतात.', descEn: 'Built-in AI wish assistant generating poetic Marathi & English blessings.' },
-            { icon: '🎁', titleMr: 'डिजिटल अहेर व UPI QR', titleEn: 'UPI Shagun / Aher Box', descMr: 'अहेर व शुभेच्छा स्वीकारण्यासाठी सुरक्षित UPI ID व स्कॅन करता येण्याजोगा QR बॉक्स.', descEn: 'Interactive tap-to-open gift box revealing scannable UPI QR & copy button.' },
+            { icon: '🎁', titleMr: 'डिजिटल आहेर व UPI QR', titleEn: 'UPI Shagun / Aher Box', descMr: 'आहेर व शुभेच्छा स्वीकारण्यासाठी सुरक्षित UPI ID व स्कॅन करता येण्याजोगा QR बॉक्स.', descEn: 'Interactive tap-to-open gift box revealing scannable UPI QR & copy button.' },
             { icon: '💬', titleMr: 'WhatsApp वैयक्तिक लिंक', titleEn: 'Personalized WhatsApp Invites', descMr: 'प्रत्येक कुटुंबाच्या नावाने खास लिंक व तयार मराठी/English WhatsApp मेसेज जनरेटर.', descEn: 'Auto-personalized invite URLs (?guest=Name) with 1-click WhatsApp copy.' }
           ].map((f) => `
             <div class="feature-card">

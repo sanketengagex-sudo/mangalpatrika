@@ -191,7 +191,7 @@ export function renderPricingPage(container) {
             <ul style="padding-left:1.1rem;margin:0 0 1.4rem;color:var(--mp-text-muted);font-size:0.9rem;display:grid;gap:0.45rem;">
               <li>✓ ${lang === 'en' ? 'Unlimited Guests & WhatsApp Personalized Links' : 'अमर्यादित पाहुणे व वैयक्तिक WhatsApp लिंक्स'}</li>
               <li>✓ ${lang === 'en' ? 'Marathi + English Bilingual Switch' : 'मराठी + English द्विभाषिक सुविधा'}</li>
-              <li>✓ ${lang === 'en' ? 'UPI Aher QR Box + AI Guestbook' : 'UPI अहेर QR बॉक्स व AI शुभेच्छा वही'}</li>
+              <li>✓ ${lang === 'en' ? 'UPI Aher QR Box + AI Guestbook' : 'UPI आहेर QR बॉक्स व AI शुभेच्छा वही'}</li>
               <li>✓ ${lang === 'en' ? 'Lifetime Hosting (Never Expires)' : 'आयुष्यभर होस्टिंग (कधीही बंद न होणारी लिंक)'}</li>
             </ul>
             <a href="#/create" class="btn btn-primary" style="width:100%;">✨ ${lang === 'en' ? 'Create Your Patrika' : 'आताच तयार करा'}</a>
