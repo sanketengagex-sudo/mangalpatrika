@@ -158,14 +158,14 @@ export function buildReceptionCalendarCardHtml({ p, invLang, headingFont, dateIs
         </div>
       </div>
 
-      <div class="p2-parents-grid" style="max-width:250px;margin:0.5rem auto 0.85rem;">
+      <div class="p2-parents-grid" style="max-width:290px;margin:0.5rem auto 0.85rem;">
         <div>
           <div style="font-size:0.62rem;opacity:0.72;">${invLang === 'en' ? 'WELCOME' : 'स्वागत'}</div>
-          <div style="font-weight:700;font-size:0.9rem;">${invLang === 'en' ? '17:30' : '१७:३०'}</div>
+          <div style="font-weight:700;font-size:0.9rem;white-space:nowrap;">${invLang === 'en' ? '05:30 PM' : 'सायं. ०५:३०'}</div>
         </div>
         <div>
           <div style="font-size:0.62rem;opacity:0.72;">${invLang === 'en' ? 'RECEPTION' : 'स्नेहभोजन'}</div>
-          <div style="font-weight:700;font-size:0.9rem;">${invLang === 'en' ? '20:00' : '२०:००'}</div>
+          <div style="font-weight:700;font-size:0.9rem;white-space:nowrap;">${invLang === 'en' ? '08:00 PM' : 'रात्री ०८:००'}</div>
         </div>
       </div>
 
