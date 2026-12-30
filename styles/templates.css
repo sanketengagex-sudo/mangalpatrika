@@ -473,8 +473,9 @@
   grid-template-columns: repeat(7, 1fr);
   text-align: center;
   font-family: var(--font-editorial);
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   font-weight: 600;
+  white-space: nowrap;
   color: var(--tpl-primary, #511419);
   border-top: 1px solid rgba(81, 20, 25, 0.22);
   border-bottom: 2px solid var(--tpl-primary, #511419);

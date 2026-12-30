@@ -56,7 +56,7 @@ export function buildEmbeddedCalendarHtml(dateIso, lang, primary) {
   const { year, yearLocalized, monthIdx, day, monthCap } = getDateParts(dateIso, lang);
   const daysHead = lang === 'en'
     ? ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
-    : ['सो', 'मं', 'बु', 'गु', 'शु', 'श', 'र'];
+    : ['सोम', 'मंगळ', 'बुध', 'गुरु', 'शुक्र', 'शनि', 'रवि'];
 
   const firstDayOffset = (new Date(year, monthIdx, 1).getDay() + 6) % 7;
   const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
