@@ -130,12 +130,15 @@ export function mountMarathiScrollPatrika(container, { tpl, data, guestName = ''
       return getGalleryPhotoSvg(idx, invLang === 'en' ? lbl.titleEn : lbl.titleMr, invLang === 'en' ? lbl.subEn : lbl.subMr, maroon, gold, paper);
     };
 
+    const dPartsPreview = getDateParts(data.dateIso, invLang);
+    const evDateStr = `${dPartsPreview.weekday}, ${dPartsPreview.fullDateClean}`;
+    const evTimeStr = dateDisplay.includes('•') ? dateDisplay.split('•')[1].trim() : `${dPartsPreview.time12}${invLang === 'mr' ? ' वा.' : ''}`;
     const events = invLang === 'en' ? [
-      { name: 'Engagement & Haldi Ceremony', when: 'Day Before Wedding • 4:00 PM', place: venue },
-      { name: 'Sacred Wedding Muhurat', when: dateDisplay, place: venue }
+      { badge: '🪔', name: 'Engagement & Haldi', dateStr: 'Day Before Wedding', timeStr: '4:00 PM Onwards', place: venue },
+      { badge: '🪷', name: 'Sacred Wedding Muhurat', dateStr: evDateStr, timeStr: evTimeStr, place: venue }
     ] : [
-      { name: 'साखरपुडा व हळदी समारंभ', when: 'विवाहाच्या आदल्या दिवशी • सायं. ४:०० वा.', place: venue },
-      { name: 'शुभ-विवाह सोहळा', when: dateDisplay, place: venue }
+      { badge: '🪔', name: 'साखरपुडा व हळदी समारंभ', dateStr: 'विवाहाच्या आदल्या दिवशी', timeStr: 'सायं. ४:०० वा.', place: venue },
+      { badge: '🪷', name: 'शुभ-विवाह सोहळा', dateStr: evDateStr, timeStr: evTimeStr, place: venue }
     ];
 
     container.innerHTML = `
@@ -245,9 +248,12 @@ export function mountMarathiScrollPatrika(container, { tpl, data, guestName = ''
           <div class="ms-cards">
             ${events.map((ev) => `
               <div class="ms-ev ms-reveal">
-                <h3 style="font-family:'Tiro Devanagari Marathi',serif;font-size:1.55rem;color:${maroon};margin:0.45rem 0;font-weight:400;">${ev.name}</h3>
-                <p style="font-weight:700;margin:0.35rem 0;font-size:0.94rem;">${ev.when}</p>
-                <p style="margin:0.25rem 0;font-size:0.9rem;opacity:0.86;">📍 ${ev.place}</p>
+                <div class="ms-ev-badge" aria-hidden="true">${ev.badge}</div>
+                <h3 class="ms-ev-title">${ev.name}</h3>
+                <div class="ms-ev-rule" aria-hidden="true"></div>
+                <p class="ms-ev-date">${ev.dateStr}</p>
+                <div class="ms-ev-time">⏰ ${ev.timeStr}</div>
+                <p class="ms-ev-venue">📍 ${ev.place}</p>
               </div>
             `).join('')}
           </div>
