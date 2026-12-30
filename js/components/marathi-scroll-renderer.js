@@ -393,12 +393,19 @@ export function mountMarathiScrollPatrika(container, { tpl, data, guestName = ''
       };
     }
 
-    // Scroll step-by-step reveal observer
+    // Scroll step-by-step reveal observer (0.02 threshold + reveal already-passed elements)
     observer = new IntersectionObserver(
       (entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); observer.unobserve(e.target); } }),
-      { threshold: 0.16 }
+      { threshold: 0.02, rootMargin: '0px 0px 40px 0px' }
     );
-    container.querySelectorAll('.ms-reveal').forEach((el) => observer.observe(el));
+    const vhNow = window.innerHeight || 760;
+    container.querySelectorAll('.ms-reveal').forEach((el) => {
+      if (el.getBoundingClientRect().top < vhNow * 0.96) {
+        el.classList.add('in');
+      } else {
+        observer.observe(el);
+      }
+    });
 
     // Countdown updater inside unified Reception Card (#mp-inline-countdown)
     function updateCountdown() {
