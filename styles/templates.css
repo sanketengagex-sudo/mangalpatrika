@@ -504,20 +504,11 @@
 
 .cal-heart-badge {
   position: relative;
-  width: 32px;
-  height: 30px;
+  width: 36px;
+  height: 34px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-}
-
-.cal-heart-num {
-  position: relative;
-  z-index: 2;
-  color: #ffffff;
-  font-weight: 700;
-  font-size: 0.88rem;
-  margin-top: -2px;
 }
 
 .p2-white-pill {
@@ -795,12 +786,8 @@
   }
 
   .cal-heart-badge {
-    width: 38px;
-    height: 36px;
-  }
-
-  .cal-heart-num {
-    font-size: 1rem;
+    width: 42px;
+    height: 40px;
   }
 
   .p2-white-pill {

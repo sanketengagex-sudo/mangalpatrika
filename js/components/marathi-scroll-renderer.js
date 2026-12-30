@@ -10,15 +10,16 @@ import {
   getWrappedGiftBoxSvg
 } from '../svg-art.js';
 import { getDefaultGalleryLabels } from '../templates-data.js';
+import {
+  toLangDigits,
+  getDateParts,
+  buildCeremonyInfoCardHtml,
+  buildReceptionCalendarCardHtml,
+  openRsvpModalDialog
+} from './ceremony-cards.js';
 import { generateAiWish } from '../ai-wishes.js';
 import { patrikaAudio } from '../audio.js';
 import { store, showToast } from '../store.js';
-
-const DEVANAGARI_DIGITS = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
-function toLangDigits(val, lang) {
-  const str = String(val);
-  return lang === 'mr' ? str.replace(/\d/g, (d) => DEVANAGARI_DIGITS[Number(d)]) : str;
-}
 
 function firstWord(fullName) {
   return String(fullName || '').trim().split(/\s+/)[0] || '';
@@ -68,10 +69,14 @@ export function mountMarathiScrollPatrika(container, { tpl, data, guestName = ''
     const groomParents = invLang === 'en' ? data.groomParentsEn : data.groomParentsMr;
     const brideParents = invLang === 'en' ? data.brideParentsEn : data.brideParentsMr;
     const venue = invLang === 'en' ? data.venueEn : data.venueMr;
+    const story = invLang === 'en' ? data.storyEn : data.storyMr;
     const dateDisplay = invLang === 'en' ? data.dateDisplayEn : data.dateDisplayMr;
+    const dParts = getDateParts(data.dateIso, invLang);
     const wishes = store.state.wishes;
 
-    const vars = `--ms-maroon:${maroon};--ms-gold:${gold};--ms-paper:${paper};--ms-ink:${ink};--ms-hero1:${hero1};--ms-hero2:${hero2};--ms-card:${p.surface || '#fbf6ea'};`;
+    const vars = `--ms-maroon:${maroon};--ms-gold:${gold};--ms-paper:${paper};--ms-ink:${ink};--ms-hero1:${hero1};--ms-hero2:${hero2};--ms-card:${p.surface || '#fbf6ea'};--tpl-primary:${maroon};--tpl-card-dark:${p.cardDark || maroon};--tpl-accent:${gold};--tpl-border:${p.border};--tpl-bg:${paper};--tpl-ink:${ink};`;
+    const headingFont = invLang === 'en' ? "'Viaoda Libre', var(--font-editorial)" : "'Tiro Devanagari Marathi', var(--font-editorial)";
+    const gCalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`${groomFull} & ${brideFull}`)}&location=${encodeURIComponent(venue)}`;
     const pairJoinerInline = invLang === 'en' ? '&amp;' : getSwastikSvg(gold, 24);
 
     // STAGE 1: Ganpati Bappa Opening Gate (Swastik instead of & in Marathi!)
@@ -221,14 +226,15 @@ export function mountMarathiScrollPatrika(container, { tpl, data, guestName = ''
           </div>
         </section>
 
-        <!-- 4. Countdown Timer -->
-        <section style="padding:2rem 1rem;">
-          <h2 class="ms-reveal" style="font-family:'Tiro Devanagari Marathi',serif;font-size:2rem;color:${maroon};margin:0 0 0.35rem;">
-            ${t(invLang, 'countdownTitle')}
-          </h2>
-          <div class="ms-divider ms-reveal"><i>✦</i></div>
-          <div class="ms-reveal" id="ms-countdown-row" style="display:flex;justify-content:center;gap:1.4rem;flex-wrap:wrap;margin-top:0.75rem;"></div>
-        </section>
+        <!-- 4. Unified Ceremony Info & Reception Calendar-in-Heart Cards (Same across all templates) -->
+        <div style="max-width:580px;margin:0 auto;padding:0 0.85rem;">
+          <div class="ms-reveal">
+            ${buildCeremonyInfoCardHtml({ p, invLang, headingFont, groomParents, brideParents, story, groomFull, brideFull, venue, dParts })}
+          </div>
+          <div class="ms-reveal">
+            ${buildReceptionCalendarCardHtml({ p, invLang, headingFont, dateIso: data.dateIso, dParts, gCalUrl })}
+          </div>
+        </div>
 
         <!-- 5. Arched Ceremony Cards -->
         <section style="padding:1.75rem 1rem;">
@@ -394,28 +400,27 @@ export function mountMarathiScrollPatrika(container, { tpl, data, guestName = ''
     );
     container.querySelectorAll('.ms-reveal').forEach((el) => observer.observe(el));
 
-    // Countdown updater
-    const units = invLang === 'en' ? ['Days', 'Hours', 'Mins', 'Secs'] : ['दिवस', 'तास', 'मिनिटे', 'सेकंद'];
+    // Countdown updater inside unified Reception Card (#mp-inline-countdown)
     function updateCountdown() {
       const diff = Math.max(0, new Date(data.dateIso).getTime() - Date.now());
-      const vals = [
-        Math.floor(diff / 86400000),
-        Math.floor((diff / 3600000) % 24),
-        Math.floor((diff / 60000) % 60),
-        Math.floor((diff / 1000) % 60)
-      ];
-      const row = container.querySelector('#ms-countdown-row');
-      if (row) {
-        row.innerHTML = vals.map((v, i) => `
-          <div style="min-width:62px;">
-            <b style="display:block;font-size:2rem;color:${maroon};line-height:1.2;">${toLangDigits(v, invLang)}</b>
-            <span style="font-size:0.86rem;">${units[i]}</span>
-          </div>
-        `).join('');
+      const d = Math.floor(diff / 86400000);
+      const h = Math.floor((diff / 3600000) % 24);
+      const m = Math.floor((diff / 60000) % 60);
+      const s = Math.floor((diff / 1000) % 60);
+      const el = container.querySelector('#mp-inline-countdown');
+      if (el) {
+        el.textContent = invLang === 'en'
+          ? `${d} days ${h} hours ${m} mins ${s} secs`
+          : `${toLangDigits(d, 'mr')} दिवस ${toLangDigits(h, 'mr')} तास ${toLangDigits(m, 'mr')} मिनिटे ${toLangDigits(s, 'mr')} सेकंद`;
       }
     }
     updateCountdown();
     countdownInterval = setInterval(updateCountdown, 1000);
+
+    // Unified RSVP Modal button
+    container.querySelector('#mp-confirm-rsvp-btn')?.addEventListener('click', () => {
+      openRsvpModalDialog({ p, invLang, groomFull, brideFull, guestName });
+    });
 
     // Gallery controls
     const flip = (delta) => {
