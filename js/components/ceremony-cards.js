@@ -93,20 +93,27 @@ export function buildEmbeddedCalendarHtml(dateIso, lang, primary) {
   `;
 }
 
+function formatParentWithCity(text) {
+  const s = String(text || '').trim();
+  const m = s.match(/^(.*?)\s*(\([^()]+\))\s*$/);
+  if (!m || !m[1]) return `<span>${s}</span>`;
+  return `<span>${m[1]}</span><span style="display:block;font-size:0.92em;opacity:0.9;margin-top:0.12rem;">${m[2]}</span>`;
+}
+
 export function buildCeremonyInfoCardHtml({ p, invLang, headingFont, groomParents, brideParents, story, groomFull, brideFull, venue, dParts }) {
   return `
     <section class="dark-info-card">
       <div class="spray-overlap-right">${getFloralSpraySvg(p.primary, p.accent, true)}</div>
       <div class="p2-card-kicker" style="font-family:${headingFont};">${invLang === 'en' ? 'CEREMONY INFO' : 'शुभविवाह सोहळा माहिती'}</div>
 
-      <div class="p2-parents-grid">
-        <div>
+      <div class="p2-parents-grid" style="align-items:start;">
+        <div style="text-wrap:balance;">
           <div style="font-size:0.66rem;opacity:0.72;margin-bottom:0.2rem;">${t(invLang, 'groomFamily')}</div>
-          <div style="font-weight:600;">${groomParents}</div>
+          <div style="font-weight:600;line-height:1.42;">${formatParentWithCity(groomParents)}</div>
         </div>
-        <div>
+        <div style="text-wrap:balance;">
           <div style="font-size:0.66rem;opacity:0.72;margin-bottom:0.2rem;">${t(invLang, 'brideFamily')}</div>
-          <div style="font-weight:600;">${brideParents}</div>
+          <div style="font-weight:600;line-height:1.42;">${formatParentWithCity(brideParents)}</div>
         </div>
       </div>
 
