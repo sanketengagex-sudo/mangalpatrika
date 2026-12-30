@@ -131,13 +131,19 @@ export function mountMarathiScrollPatrika(container, { tpl, data, guestName = ''
     };
 
     const dPartsPreview = getDateParts(data.dateIso, invLang);
+    const wedDt = new Date(data.dateIso);
+    const baseDt = isNaN(wedDt.getTime()) ? new Date(2027, 1, 1, 10, 0) : new Date(wedDt.getTime());
+    baseDt.setDate(baseDt.getDate() - 1);
+    const haldiLocalIso = `${baseDt.getFullYear()}-${String(baseDt.getMonth() + 1).padStart(2, '0')}-${String(baseDt.getDate()).padStart(2, '0')}T16:00:00`;
+    const hParts = getDateParts(haldiLocalIso, invLang);
+    const haldiDateStr = `${hParts.weekday}, ${hParts.fullDateClean}`;
     const evDateStr = `${dPartsPreview.weekday}, ${dPartsPreview.fullDateClean}`;
     const evTimeStr = dateDisplay.includes('•') ? dateDisplay.split('•')[1].trim() : `${dPartsPreview.time12}${invLang === 'mr' ? ' वा.' : ''}`;
     const events = invLang === 'en' ? [
-      { badge: '🪔', name: 'Engagement & Haldi', dateStr: 'Day Before Wedding', timeStr: '4:00 PM Onwards', place: venue },
+      { badge: '🪔', name: 'Engagement & Haldi', dateStr: haldiDateStr, timeStr: '4:00 PM Onwards', place: venue },
       { badge: '🪷', name: 'Sacred Wedding Muhurat', dateStr: evDateStr, timeStr: evTimeStr, place: venue }
     ] : [
-      { badge: '🪔', name: 'साखरपुडा व हळदी समारंभ', dateStr: 'विवाहाच्या आदल्या दिवशी', timeStr: 'सायं. ४:०० वा.', place: venue },
+      { badge: '🪔', name: 'साखरपुडा व हळदी समारंभ', dateStr: haldiDateStr, timeStr: 'सायं. ४:०० वा.', place: venue },
       { badge: '🪷', name: 'शुभ-विवाह सोहळा', dateStr: evDateStr, timeStr: evTimeStr, place: venue }
     ];
 
