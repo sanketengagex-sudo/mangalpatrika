@@ -31,6 +31,8 @@ export function mountMarathiScrollPatrika(container, { tpl, data, guestName = ''
   let countdownInterval = null;
   let observer = null;
   let scrollCleanup = null;
+  let maxScrollProgress = 0;
+  let hasUnrolled = false;
 
   const p = tpl.palette;
   const msTheme = tpl.marathiTheme || {};
@@ -143,11 +145,11 @@ export function mountMarathiScrollPatrika(container, { tpl, data, guestName = ''
 
           <div class="ms-deities">
             <figure class="ms-deity ms-rise" style="--i:0">
-              <div class="ms-arch">${getGanpatiBappaSvg(maroon, gold)}</div>
+              <div class="ms-arch-wrap"><div class="ms-arch">${getGanpatiBappaSvg(maroon, gold)}</div></div>
               <figcaption>${t(invLang, 'ganeshInvocation')}</figcaption>
             </figure>
             <figure class="ms-deity ms-rise" style="--i:1">
-              <div class="ms-arch">${getSecondDeitySvg(maroon, gold, deity2Variant)}</div>
+              <div class="ms-arch-wrap"><div class="ms-arch">${getSecondDeitySvg(maroon, gold, deity2Variant)}</div></div>
               <figcaption>${invLang === 'en' ? deity2CaptionEn : deity2CaptionMr}</figcaption>
             </figure>
           </div>
@@ -167,30 +169,30 @@ export function mountMarathiScrollPatrika(container, { tpl, data, guestName = ''
           </div>
         </section>
 
-        <!-- 2. Sticky Scroll-Driven Unrolling Royal Scroll (unrolls smoothly as you scroll!) -->
+        <!-- 2. One-Way Scroll-Driven Unrolling Royal Scroll (unrolls smoothly & stays open permanently) -->
         <div class="ms-scroll-wrap" id="ms-scroll-wrap">
           <div class="ms-scroll-stage">
             <div class="ms-rod"></div>
-            <div class="ms-sheet" id="ms-sheet">
+            <div class="ms-sheet ${hasUnrolled ? 'is-unrolled' : ''}" id="ms-sheet">
               <div class="ms-sheet-in" id="ms-sheet-in">
-                <div style="color:${gold};font-size:1.15rem;margin-bottom:0.45rem;">✦ ❀ ✦</div>
-                <p style="margin:0 0 0.85rem;font-size:0.94rem;line-height:1.72;opacity:0.95;">
+                <div style="color:${gold};font-size:1.2rem;margin-bottom:0.5rem;">✦ ❀ ✦</div>
+                <p style="margin:0 0 1rem;font-size:1rem;line-height:1.82;color:#fff7e2;">
                   ${invLang === 'en'
                     ? 'We cordially invite you with your family to grace this auspicious celebration and shower your blessings upon the bride & groom.'
                     : 'आमच्या घरच्या या मंगल कार्यास आपण सहकुटुंब सहपरिवार उपस्थित राहून नवदाम्पत्यास शुभाशीर्वाद द्यावेत, ही अगत्याची विनंती.'}
                 </p>
-                <div style="font-size:0.92rem;margin-bottom:0.4rem;">
-                  <strong style="font-size:1.18rem;color:#fff2cf;display:block;">${brideFull}</strong>
-                  <span>${brideParents}</span>
+                <div style="font-size:0.98rem;margin-bottom:0.45rem;">
+                  <strong style="font-size:1.28rem;color:#ffe69e;display:block;">${brideFull}</strong>
+                  <span style="opacity:0.95;">${brideParents}</span>
                 </div>
-                <div style="margin:0.45rem 0;">${invLang === 'en' ? '<span style="color:' + gold + ';font-size:1.25rem;">&amp;</span>' : getSwastikSvg(gold, 24)}</div>
-                <div style="font-size:0.92rem;margin-bottom:0.65rem;">
-                  <strong style="font-size:1.18rem;color:#fff2cf;display:block;">${groomFull}</strong>
-                  <span>${groomParents}</span>
+                <div style="margin:0.55rem 0;">${invLang === 'en' ? '<span style="color:' + gold + ';font-size:1.3rem;">&amp;</span>' : getSwastikSvg(gold, 26)}</div>
+                <div style="font-size:0.98rem;margin-bottom:0.8rem;">
+                  <strong style="font-size:1.28rem;color:#ffe69e;display:block;">${groomFull}</strong>
+                  <span style="opacity:0.95;">${groomParents}</span>
                 </div>
                 <div style="color:${gold};">❀</div>
-                <div style="margin-top:0.55rem;font-size:0.86rem;opacity:0.92;">
-                  <div style="font-weight:700;color:#fff2cf;">${invLang === 'en' ? 'With Best Compliments' : 'निमंत्रक'}</div>
+                <div style="margin-top:0.65rem;font-size:0.94rem;line-height:1.7;">
+                  <div style="font-weight:700;color:#ffe69e;">${invLang === 'en' ? 'With Best Compliments' : 'निमंत्रक'}</div>
                   <div>${invLang === 'en' ? 'Both Families & Relatives' : 'समस्त आप्तेष्ट, मित्रपरिवार व दोन्ही कुटुंबीय'}</div>
                 </div>
               </div>
@@ -348,35 +350,38 @@ export function mountMarathiScrollPatrika(container, { tpl, data, guestName = ''
       </div>
     `;
 
-    // Real-time Scroll-Driven Unrolling Sheet (matches kaveri-nikhil exact behavior)
+    // One-Way Scroll-Driven Unrolling Sheet: opens smoothly on scroll down, NEVER closes/rolls back on scroll up
     const wrapEl = container.querySelector('#ms-scroll-wrap');
     const sheetEl = container.querySelector('#ms-sheet');
     const sheetInEl = container.querySelector('#ms-sheet-in');
     function onScroll() {
-      if (!wrapEl || !sheetEl) return;
+      if (!wrapEl || !sheetEl || !sheetInEl || hasUnrolled) return;
       const r = wrapEl.getBoundingClientRect();
-      const total = Math.max(1, wrapEl.offsetHeight - window.innerHeight);
-      const progress = Math.min(1, Math.max(0, (66 - r.top) / (total * 0.85)));
-      sheetEl.style.setProperty('--p', progress.toFixed(3));
+      const vh = window.innerHeight || 760;
+      const raw = Math.min(1, Math.max(0, (vh * 0.86 - r.top) / Math.max(200, vh * 0.44)));
+      if (raw > maxScrollProgress) {
+        maxScrollProgress = raw;
+      }
+      if (maxScrollProgress >= 0.96 || r.top < vh * 0.25) {
+        maxScrollProgress = 1;
+        hasUnrolled = true;
+        sheetEl.classList.add('is-unrolled');
+        sheetEl.style.removeProperty('--scroll-h');
+        return;
+      }
+      const fullH = Math.max(260, sheetInEl.scrollHeight + 8);
+      sheetEl.style.setProperty('--scroll-h', `${Math.round(maxScrollProgress * fullH)}px`);
     }
-    function fitSheet() {
-      if (!sheetEl || !sheetInEl) return;
-      sheetInEl.style.zoom = '1';
-      const natural = sheetInEl.offsetHeight;
-      const avail = window.innerHeight * 0.82 - 72;
-      const z = Math.min(1, Math.max(0.65, avail / Math.max(1, natural)));
-      sheetInEl.style.zoom = String(z);
-      sheetEl.style.setProperty('--full', `${(natural * z).toFixed(1)}px`);
+    if (!hasUnrolled) {
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll);
       onScroll();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(onScroll);
+      scrollCleanup = () => {
+        window.removeEventListener('scroll', onScroll);
+        window.removeEventListener('resize', onScroll);
+      };
     }
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', fitSheet);
-    fitSheet();
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSheet);
-    scrollCleanup = () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', fitSheet);
-    };
 
     // Scroll step-by-step reveal observer
     observer = new IntersectionObserver(
