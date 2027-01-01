@@ -33,6 +33,30 @@ function compressAdminQrFile(file, maxDim = 520) {
   });
 }
 
+const adminViewState = {
+  fromDate: '',
+  toDate: '',
+  segment: 'all', // 'all' | 'live' | 'vip' | 'pending' | 'exhausted'
+  showGst: false,
+  search: ''
+};
+
+function toYmd(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function downloadTextFile(filename, content, mime = 'text/plain;charset=utf-8') {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 function formatAdminDate(val, lang = 'mr', withTime = false) {
   if (!val || val === 'Unknown') return '—';
   const d = /^\d{4}-\d{2}-\d{2}$/.test(val) ? new Date(`${val}T12:00:00`) : new Date(val);
@@ -72,10 +96,62 @@ export function renderAdminPanelPage(container) {
   const cfg = authOrders.getSettings();
   const orders = authOrders.getOrders();
   const users = authOrders.state.users;
-  const analytics = authOrders.getBusinessAnalytics();
+  const analytics = authOrders.getBusinessAnalytics(adminViewState.fromDate, adminViewState.toDate);
   const pendingCount = orders.filter((o) => !o.paymentReceived || o.status === 'pending_payment').length;
   const rechargePendingCount = orders.filter((o) => o.rechargePending).length;
-  const activeCount = orders.filter((o) => o.paymentReceived && o.status === 'active').length;
+  const exhaustedCount = orders.filter((o) => o.paymentReceived && (o.viewCount || 0) >= (o.maxViews || cfg.viewsPerPack)).length;
+  const rangeLabel = (adminViewState.fromDate || adminViewState.toDate)
+    ? `${adminViewState.fromDate || 'सुरुवात'} → ${adminViewState.toDate || 'आज'}`
+    : (lang === 'en' ? 'All Dates' : 'संपूर्ण कालावधी');
+  const taxableVal = +(analytics.totalRevenue / 1.18).toFixed(2);
+  const totalGst = +(analytics.totalRevenue - taxableVal).toFixed(2);
+  const halfGst = +(totalGst / 2).toFixed(2);
+
+  const enrichedOrders = orders.map((ord) => {
+    const tpl = getTemplateBySlug(ord.templateSlug);
+    const tplName = lang === 'en' ? tpl.nameEn : tpl.nameMr;
+    const used = ord.viewCount || 0;
+    const max = ord.maxViews || cfg.viewsPerPack;
+    const remaining = Math.max(0, max - used);
+    const history = Array.isArray(ord.paymentHistory) ? ord.paymentHistory : [];
+    const freeBonusViews = history.filter((tx) => tx.type === 'bonus').reduce((s, tx) => s + (Number(tx.viewsAdded) || 0), 0);
+    const rchViewsAdded = history.filter((tx) => tx.type === 'recharge').reduce((s, tx) => s + (Number(tx.viewsAdded) || 0), 0);
+    const basePaid = ord.paymentReceived ? (ord.amount || 0) : 0;
+    const rchPaid = ord.rechargeAmountTotal || 0;
+    const totalPaid = basePaid + rchPaid;
+    const dtIso = ord.paidAt || ord.createdAt;
+    const dtObj = new Date(dtIso);
+    const dtKey = !isNaN(dtObj.getTime()) ? toYmd(dtObj) : '';
+    const isLiveNow = Boolean(ord.paymentReceived && ord.status === 'active' && used < max);
+    const isExhausted = Boolean(ord.paymentReceived && used >= max);
+    const isPending = Boolean(!ord.paymentReceived || ord.rechargePending || ord.status === 'pending_payment');
+    const isVipBonus = freeBonusViews > 0;
+    const searchBlob = `${ord.ownerName} ${ord.ownerEmail} ${ord.ownerPhone} ${tplName} ${ord.id}`.toLowerCase();
+    return {
+      ord, tpl, tplName, used, max, remaining, freeBonusViews, rchViewsAdded,
+      basePaid, rchPaid, totalPaid, dtIso, dtKey,
+      isLiveNow, isExhausted, isPending, isVipBonus, searchBlob
+    };
+  });
+
+  const filteredCustomers = enrichedOrders.filter((item) => {
+    if (adminViewState.segment === 'live' && !item.isLiveNow) return false;
+    if (adminViewState.segment === 'vip' && !item.isVipBonus) return false;
+    if (adminViewState.segment === 'pending' && !item.isPending) return false;
+    if (adminViewState.segment === 'exhausted' && !item.isExhausted) return false;
+    if (adminViewState.search && !item.searchBlob.includes(adminViewState.search)) return false;
+    if (adminViewState.fromDate && item.dtKey && item.dtKey < adminViewState.fromDate) return false;
+    if (adminViewState.toDate && item.dtKey && item.dtKey > adminViewState.toDate) return false;
+    return true;
+  });
+
+  const filteredTx = analytics.transactions.filter((tx) => {
+    if (!adminViewState.search) return true;
+    const tpl = getTemplateBySlug(tx.templateSlug);
+    const tplName = lang === 'en' ? tpl.nameEn : tpl.nameMr;
+    const blob = `${tx.customerName} ${tx.customerEmail} ${tx.customerPhone} ${tplName} ${tx.utr} ${tx.orderId} ${tx.receiptNo}`.toLowerCase();
+    return blob.includes(adminViewState.search);
+  });
 
   const merchantQrPreview = cfg.merchantQrImage
     ? `<img src="${cfg.merchantQrImage}" alt="Admin Merchant QR" style="width:128px;height:128px;object-fit:contain;border-radius:10px;background:#fff;padding:6px;border:1px solid var(--mp-border);" />`
@@ -94,53 +170,111 @@ export function renderAdminPanelPage(container) {
           <a href="#/create" class="btn btn-primary">➕ ${lang === 'en' ? 'Create New Patrika' : 'नवीन पत्रिका तयार करा'}</a>
         </div>
 
-        <!-- Business KPI Stats -->
-        <div class="stats-4grid" style="margin-bottom:1.5rem;">
-          <div class="stat-card" style="border-color:var(--mp-gold);">
-            <div class="stat-val" style="color:var(--mp-emerald);">₹${analytics.totalRevenue.toLocaleString('en-IN')}</div>
-            <div class="text-muted" style="font-size:0.82rem;font-weight:700;">
-              ${lang === 'en' ? 'Total Business (Templates + Recharge)' : 'एकूण व्यवसाय (टेम्पलेट + रिचार्ज)'}
+        <!-- CA / Auditor Date-Range Business Calculator & Export Bar -->
+        <div class="studio-panel" style="margin-bottom:1.35rem;border:1.5px solid var(--mp-gold);background:var(--mp-bg-100);">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem;margin-bottom:0.85rem;">
+            <div>
+              <h3 style="margin:0;font-size:1.05rem;color:var(--mp-primary);">
+                📅 ${lang === 'en' ? 'Monthly / Custom Date-Range Business Calculator & CA Audit Tools' : 'मासिक / ठराविक दिवसांचा व्यवसाय कॅल्क्युलेटर व CA ऑडिट टूल्स'}
+              </h3>
+              <small class="text-muted">${lang === 'en' ? `Showing financial summary for: ${rangeLabel}` : `निवडलेला कालावधी: ${rangeLabel}`}</small>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:0.45rem;">
+              <button type="button" id="adm-export-csv" class="btn btn-primary btn-sm">📥 ${lang === 'en' ? 'Export CA Excel/CSV' : 'CA Excel / CSV डाउनलोड'}</button>
+              <button type="button" id="adm-print-report" class="btn btn-outline btn-sm">🖨️ ${lang === 'en' ? 'Print / PDF' : 'प्रिंट / PDF'}</button>
+              <button type="button" id="adm-backup-json" class="btn btn-outline btn-sm">💾 ${lang === 'en' ? 'Backup Data' : 'डेटा बॅकअप'}</button>
+              <label class="btn btn-ghost btn-sm" style="cursor:pointer;margin:0;">
+                📂 ${lang === 'en' ? 'Restore' : 'रिस्टोअर'}
+                <input type="file" id="adm-restore-json" accept="application/json" style="display:none;" />
+              </label>
             </div>
           </div>
-          <div class="stat-card">
-            <div class="stat-val text-primary">${analytics.paidOrdersCount} <small style="font-size:0.9rem;">(₹${analytics.purchaseRevenue})</small></div>
-            <div class="text-muted" style="font-size:0.82rem;font-weight:700;">
-              ${lang === 'en' ? 'Paid Templates Sold' : 'विकलेली टेम्पलेट्स (खरेदी)'}
+
+          <div style="display:flex;flex-wrap:wrap;gap:0.65rem;align-items:end;margin-bottom:0.85rem;">
+            <div>
+              <label class="form-label" style="font-size:0.75rem;">${lang === 'en' ? 'From Date' : 'दिनांक पासून'}</label>
+              <input type="date" id="adm-range-from" class="form-input" value="${adminViewState.fromDate}" style="width:155px;padding:0.4rem 0.6rem;font-size:0.84rem;" />
+            </div>
+            <div>
+              <label class="form-label" style="font-size:0.75rem;">${lang === 'en' ? 'To Date' : 'दिनांक पर्यंत'}</label>
+              <input type="date" id="adm-range-to" class="form-input" value="${adminViewState.toDate}" style="width:155px;padding:0.4rem 0.6rem;font-size:0.84rem;" />
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:0.4rem;">
+              <button type="button" class="filter-chip" data-preset="today">${lang === 'en' ? 'Today' : 'आज'}</button>
+              <button type="button" class="filter-chip" data-preset="7d">${lang === 'en' ? 'Last 7 Days' : 'मागील ७ दिवस'}</button>
+              <button type="button" class="filter-chip" data-preset="this_month">${lang === 'en' ? 'This Month' : 'हा महिना'}</button>
+              <button type="button" class="filter-chip" data-preset="last_month">${lang === 'en' ? 'Last Month' : 'मागील महिना'}</button>
+              <button type="button" class="filter-chip ${!adminViewState.fromDate && !adminViewState.toDate ? 'active' : ''}" data-preset="all">${lang === 'en' ? 'All Time' : 'सर्व कालावधी'}</button>
+            </div>
+            <label style="display:inline-flex;align-items:center;gap:0.4rem;font-size:0.82rem;font-weight:700;cursor:pointer;margin-left:auto;">
+              <input type="checkbox" id="adm-gst-toggle" ${adminViewState.showGst ? 'checked' : ''} />
+              📊 ${lang === 'en' ? 'CA GST 18% Breakup' : 'CA GST १८% हिशोब पहा'}
+            </label>
+          </div>
+
+          <!-- Business KPI Stats for Selected Date Range -->
+          <div class="stats-4grid" style="margin-bottom:0.75rem;">
+            <div class="stat-card" style="border-color:var(--mp-gold);background:#fff;">
+              <div class="stat-val" style="color:var(--mp-emerald);">₹${analytics.totalRevenue.toLocaleString('en-IN')}</div>
+              <div class="text-muted" style="font-size:0.8rem;font-weight:700;">
+                ${lang === 'en' ? 'Selected Period Business' : 'निवडलेल्या कालावधीचा एकूण व्यवसाय'}
+              </div>
+              <small class="text-muted">${lang === 'en' ? `Templates ₹${analytics.purchaseRevenue} + Recharge ₹${analytics.rechargeRevenue}` : `टेम्पलेट ₹${analytics.purchaseRevenue} + रिचार्ज ₹${analytics.rechargeRevenue}`}</small>
+            </div>
+            <div class="stat-card" style="background:#fff;">
+              <div class="stat-val text-primary">${analytics.paidOrdersCount} <small style="font-size:0.9rem;">(₹${analytics.purchaseRevenue})</small></div>
+              <div class="text-muted" style="font-size:0.8rem;font-weight:700;">
+                ${lang === 'en' ? 'Templates Purchased' : 'विकलेली टेम्पलेट्स (खरेदी)'}
+              </div>
+              <small class="text-muted">${lang === 'en' ? `Pending Receivable: ₹${analytics.pendingReceivable}` : `प्रलंबित येणे बाकी: ₹${analytics.pendingReceivable}`}</small>
+            </div>
+            <div class="stat-card" style="background:#fff;">
+              <div class="stat-val" style="color:var(--mp-gold);">${analytics.totalRechargeCount} <small style="font-size:0.9rem;">(₹${analytics.rechargeRevenue})</small></div>
+              <div class="text-muted" style="font-size:0.8rem;font-weight:700;">
+                ${lang === 'en' ? 'Recharges & Free Bonus Views' : 'रिचार्ज उत्पन्न व मोफत VIP व्ह्यूज'}
+              </div>
+              <small class="text-muted">${lang === 'en' ? `VIP Free Bonus: +${analytics.bonusViewsGiven} views (₹0)` : `मोफत VIP सवलत व्ह्यूज: +${analytics.bonusViewsGiven} (₹०)`}</small>
+            </div>
+            <div class="stat-card" style="background:#fff;">
+              <div class="stat-val" style="color:#15803d;">🟢 ${analytics.liveActiveCount} <small style="font-size:0.85rem;color:var(--mp-text-muted);">(${analytics.totalViewsUsed}/${analytics.totalViewsRemaining})</small></div>
+              <div class="text-muted" style="font-size:0.8rem;font-weight:700;">
+                ${lang === 'en' ? 'Live Active Links (Used / Left)' : 'सध्या लाईव्ह ग्राहक (क्लिक्स / शिल्लक)'}
+              </div>
+              <small class="text-muted">${lang === 'en' ? `VIP Bonus Customers: ${analytics.vipCustomersCount}` : `मोफत व्ह्यूज दिलेले ग्राहक: ${analytics.vipCustomersCount}`}</small>
             </div>
           </div>
-          <div class="stat-card">
-            <div class="stat-val" style="color:var(--mp-gold);">${analytics.totalRechargeCount} <small style="font-size:0.9rem;">(₹${analytics.rechargeRevenue})</small></div>
-            <div class="text-muted" style="font-size:0.82rem;font-weight:700;">
-              ${lang === 'en' ? 'Views Recharges Revenue' : 'व्ह्यूज रिचार्ज उत्पन्न'}
+
+          ${adminViewState.showGst ? `
+            <div style="padding:0.75rem 1rem;border-radius:10px;background:#fff;border:1px solid var(--mp-border);display:flex;flex-wrap:wrap;gap:1.25rem;font-size:0.84rem;">
+              <span><strong>${lang === 'en' ? 'Gross Collected:' : 'एकूण जमा (Gross):'}</strong> ₹${analytics.totalRevenue.toFixed(2)}</span>
+              <span><strong>${lang === 'en' ? 'Taxable Value (Excl. 18% GST):' : 'करपात्र मूल्य (Taxable):'}</strong> ₹${taxableVal.toFixed(2)}</span>
+              <span><strong>CGST (9%):</strong> ₹${halfGst.toFixed(2)}</span>
+              <span><strong>SGST (9%):</strong> ₹${halfGst.toFixed(2)}</span>
+              <span><strong>${lang === 'en' ? 'Total GST (18%):' : 'एकूण GST (१८%):'}</strong> ₹${totalGst.toFixed(2)}</span>
             </div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-val">${analytics.totalViewsUsed} <small style="font-size:0.9rem;color:var(--mp-emerald);">/ ${analytics.totalViewsRemaining} ${lang === 'en' ? 'left' : 'शिल्लक'}</small></div>
-            <div class="text-muted" style="font-size:0.82rem;font-weight:700;">
-              ${lang === 'en' ? `Link Clicks Used · Pending: ${pendingCount}/${rechargePendingCount}` : `वापरलेले / शिल्लक क्लिक्स • प्रलंबित: ${pendingCount}/${rechargePendingCount}`}
-            </div>
-          </div>
+          ` : ''}
         </div>
 
-        <!-- Date-Wise Sales & Business Summary -->
+        <!-- Date-Wise Sales & Business Summary (With Grand Total Row) -->
         <div class="studio-panel" style="margin-bottom:1.5rem;">
           <h3 style="margin:0 0 0.85rem;font-size:1.08rem;color:var(--mp-primary);">
-            📅 ${lang === 'en' ? 'Date-Wise Template Purchases & Daily Business' : 'तारीखानुसार टेम्पलेट विक्री व एकूण व्यवसाय अहवाल'}
+            📆 ${lang === 'en' ? `Date-Wise Sales Breakdown (${rangeLabel})` : `तारीखानुसार दैनिक विक्री व व्यवसाय तक्ता (${rangeLabel})`}
           </h3>
           ${analytics.byDate.length === 0 ? `
             <p class="text-muted" style="font-size:0.88rem;margin:0;">
-              ${lang === 'en' ? 'No verified paid purchases recorded yet. Approve a payment below to view daily analytics.' : 'अद्याप कोणतेही पेमेंट मंजूर झालेले नाही. खालील ऑर्डर मंजूर करताच तारीखानुसार व्यवसाय दिसेल.'}
+              ${lang === 'en' ? 'No verified transactions in the selected date range.' : 'निवडलेल्या तारखांमध्ये कोणताही मंजूर व्यवहार नाही.'}
             </p>
           ` : `
             <div style="overflow-x:auto;">
-              <table style="width:100%;border-collapse:collapse;font-size:0.86rem;text-align:left;">
+              <table style="width:100%;border-collapse:collapse;font-size:0.85rem;text-align:left;">
                 <thead>
                   <tr style="border-bottom:2px solid var(--mp-border);color:var(--mp-primary);">
                     <th style="padding:0.55rem 0.6rem;">${lang === 'en' ? 'Date' : 'तारीख'}</th>
                     <th style="padding:0.55rem 0.6rem;">${lang === 'en' ? 'Templates Sold' : 'टेम्पलेट खरेदी'}</th>
-                    <th style="padding:0.55rem 0.6rem;">${lang === 'en' ? 'Template Sales (₹)' : 'टेम्पलेट रक्कम'}</th>
+                    <th style="padding:0.55rem 0.6rem;">${lang === 'en' ? 'Template Amt (₹)' : 'टेम्पलेट रक्कम'}</th>
                     <th style="padding:0.55rem 0.6rem;">${lang === 'en' ? 'Recharges (+Views)' : 'रिचार्ज (+व्ह्यूज)'}</th>
                     <th style="padding:0.55rem 0.6rem;">${lang === 'en' ? 'Recharge Amt (₹)' : 'रिचार्ज रक्कम'}</th>
+                    <th style="padding:0.55rem 0.6rem;">${lang === 'en' ? 'Free Bonus Views' : 'मोफत VIP व्ह्यूज'}</th>
                     <th style="padding:0.55rem 0.6rem;">${lang === 'en' ? 'Daily Total (₹)' : 'दिवसाचा एकूण व्यवसाय'}</th>
                   </tr>
                 </thead>
@@ -152,59 +286,87 @@ export function renderAdminPanelPage(container) {
                       <td style="padding:0.55rem 0.6rem;">₹${row.purchaseRevenue}</td>
                       <td style="padding:0.55rem 0.6rem;">${row.rechargeCount} <small class="text-muted">(+${row.rechargeViews})</small></td>
                       <td style="padding:0.55rem 0.6rem;">₹${row.rechargeRevenue}</td>
+                      <td style="padding:0.55rem 0.6rem;">${row.bonusViews ? `<span class="badge badge-soft">+${row.bonusViews}</span>` : '—'}</td>
                       <td style="padding:0.55rem 0.6rem;font-weight:800;color:var(--mp-emerald);">₹${row.totalRevenue}</td>
                     </tr>
                   `).join('')}
                 </tbody>
+                <tfoot>
+                  <tr style="border-top:2px solid var(--mp-primary);background:var(--mp-bg-100);font-weight:800;">
+                    <td style="padding:0.6rem;">${lang === 'en' ? 'TOTAL (Selected Period)' : 'एकूण बेरीज'}</td>
+                    <td style="padding:0.6rem;">${analytics.paidOrdersCount}</td>
+                    <td style="padding:0.6rem;">₹${analytics.purchaseRevenue}</td>
+                    <td style="padding:0.6rem;">${analytics.totalRechargeCount}</td>
+                    <td style="padding:0.6rem;">₹${analytics.rechargeRevenue}</td>
+                    <td style="padding:0.6rem;">+${analytics.bonusViewsGiven}</td>
+                    <td style="padding:0.6rem;color:var(--mp-emerald);">₹${analytics.totalRevenue}</td>
+                  </tr>
+                </tfoot>
               </table>
             </div>
           `}
         </div>
 
-        <!-- Customer-Wise Clicks Used, Remaining Clicks & Payment Ledger -->
+        <!-- Customer-Wise Clicks Used, Remaining Clicks, Free Bonus Views & Live Status -->
         <div class="studio-panel" style="margin-bottom:1.5rem;">
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem;margin-bottom:0.85rem;">
             <h3 style="margin:0;font-size:1.08rem;color:var(--mp-primary);">
-              📊 ${lang === 'en' ? 'Customer Purchases, Link Clicks Used, Remaining & Recharges' : 'ग्राहकनिहाय लिंक क्लिक्स, शिल्लक क्लिक्स व रिचार्ज तपशील'}
+              📊 ${lang === 'en' ? 'Customer Accounts: Live Status, Free Views, Link Clicks & Payments' : 'ग्राहक खातेवही: सध्या लाईव्ह स्थिती, मोफत व्ह्यूज, लिंक क्लिक्स व पेमेंट'}
             </h3>
-            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
-              <input type="text" id="adm-ledger-search" class="form-input" style="width:210px;padding:0.4rem 0.65rem;font-size:0.82rem;" placeholder="${lang === 'en' ? 'Search customer / template...' : 'ग्राहक किंवा टेम्पलेट शोधा...'}" />
-              <input type="date" id="adm-ledger-date" class="form-input" style="width:155px;padding:0.4rem 0.65rem;font-size:0.82rem;" />
-            </div>
+            <input type="text" id="adm-ledger-search" class="form-input" value="${adminViewState.search}" style="width:240px;padding:0.42rem 0.7rem;font-size:0.82rem;" placeholder="${lang === 'en' ? 'Search customer, phone, template, UTR...' : 'नाव, मोबाईल, टेम्पलेट, UTR शोधा...'}" />
+          </div>
+
+          <!-- Customer Segment Filter Pills -->
+          <div class="filter-chips" style="margin-bottom:1rem;">
+            <button type="button" class="filter-chip ${adminViewState.segment === 'all' ? 'active' : ''}" data-seg="all">
+              ${lang === 'en' ? `All (${orders.length})` : `सर्व ग्राहक (${orders.length})`}
+            </button>
+            <button type="button" class="filter-chip ${adminViewState.segment === 'live' ? 'active' : ''}" data-seg="live">
+              🟢 ${lang === 'en' ? `Live Active (${analytics.liveActiveCount})` : `सध्या लाईव्ह (${analytics.liveActiveCount})`}
+            </button>
+            <button type="button" class="filter-chip ${adminViewState.segment === 'vip' ? 'active' : ''}" data-seg="vip">
+              🎁 ${lang === 'en' ? `Free Views Given (${analytics.vipCustomersCount})` : `मोफत व्ह्यूज दिलेले (${analytics.vipCustomersCount})`}
+            </button>
+            <button type="button" class="filter-chip ${adminViewState.segment === 'pending' ? 'active' : ''}" data-seg="pending">
+              ⏳ ${lang === 'en' ? `Pending (${pendingCount + rechargePendingCount})` : `प्रलंबित (${pendingCount + rechargePendingCount})`}
+            </button>
+            <button type="button" class="filter-chip ${adminViewState.segment === 'exhausted' ? 'active' : ''}" data-seg="exhausted">
+              🔋 ${lang === 'en' ? `Limit Reached (${exhaustedCount})` : `मर्यादा संपलेले (${exhaustedCount})`}
+            </button>
           </div>
 
           <div style="overflow-x:auto;margin-bottom:1.25rem;">
-            <table id="adm-customer-usage-table" style="width:100%;border-collapse:collapse;font-size:0.84rem;text-align:left;">
+            <table id="adm-customer-usage-table" style="width:100%;border-collapse:collapse;font-size:0.83rem;text-align:left;">
               <thead>
                 <tr style="border-bottom:2px solid var(--mp-border);color:var(--mp-primary);">
+                  <th style="padding:0.55rem 0.5rem;">${lang === 'en' ? 'Status' : 'स्थिती'}</th>
                   <th style="padding:0.55rem 0.5rem;">${lang === 'en' ? 'Customer' : 'ग्राहक'}</th>
                   <th style="padding:0.55rem 0.5rem;">${lang === 'en' ? 'Template' : 'टेम्पलेट'}</th>
                   <th style="padding:0.55rem 0.5rem;">${lang === 'en' ? 'Purchase Date' : 'खरेदी तारीख'}</th>
-                  <th style="padding:0.55rem 0.5rem;">${lang === 'en' ? 'Link Clicks Used' : 'लिंक क्लिक्स झाले'}</th>
-                  <th style="padding:0.55rem 0.5rem;">${lang === 'en' ? 'Clicks Remaining' : 'शिल्लक क्लिक्स'}</th>
+                  <th style="padding:0.55rem 0.5rem;">${lang === 'en' ? 'Used' : 'झालेले क्लिक्स'}</th>
+                  <th style="padding:0.55rem 0.5rem;">${lang === 'en' ? 'Remaining' : 'शिल्लक क्लिक्स'}</th>
                   <th style="padding:0.55rem 0.5rem;">${lang === 'en' ? 'Total Limit' : 'एकूण पॅक'}</th>
-                  <th style="padding:0.55rem 0.5rem;">${lang === 'en' ? 'Recharges' : 'रिचार्ज (+व्ह्यूज)'}</th>
+                  <th style="padding:0.55rem 0.5rem;">${lang === 'en' ? 'Free Bonus Views' : 'मोफत दिलेले व्ह्यूज'}</th>
+                  <th style="padding:0.55rem 0.5rem;">${lang === 'en' ? 'Recharges' : 'रिचार्ज'}</th>
                   <th style="padding:0.55rem 0.5rem;">${lang === 'en' ? 'Total Paid' : 'एकूण पेमेंट'}</th>
                 </tr>
               </thead>
               <tbody>
-                ${orders.map((ord) => {
-                  const tpl = getTemplateBySlug(ord.templateSlug);
-                  const tplName = lang === 'en' ? tpl.nameEn : tpl.nameMr;
-                  const used = ord.viewCount || 0;
-                  const max = ord.maxViews || cfg.viewsPerPack;
-                  const remaining = Math.max(0, max - used);
-                  const basePaid = ord.paymentReceived ? (ord.amount || 0) : 0;
-                  const rchPaid = ord.rechargeAmountTotal || 0;
-                  const totalPaid = basePaid + rchPaid;
-                  const rchViewsAdded = (ord.paymentHistory || []).filter((tx) => tx.type === 'recharge').reduce((s, tx) => s + (tx.viewsAdded || 0), 0);
-                  const dtIso = ord.paidAt || ord.createdAt;
-                  const dtObj = new Date(dtIso);
-                  const dtKey = !isNaN(dtObj.getTime()) ? `${dtObj.getFullYear()}-${String(dtObj.getMonth() + 1).padStart(2, '0')}-${String(dtObj.getDate()).padStart(2, '0')}` : '';
-                  const searchBlob = `${ord.ownerName} ${ord.ownerEmail} ${ord.ownerPhone} ${tplName} ${ord.id}`.toLowerCase();
+                ${filteredCustomers.length === 0 ? `
+                  <tr><td colspan="10" style="padding:1rem;text-align:center;" class="text-muted">${lang === 'en' ? 'No customers match this filter.' : 'या फिल्टरमध्ये कोणताही ग्राहक नाही.'}</td></tr>
+                ` : filteredCustomers.map((it) => {
+                  const { ord, tplName, used, max, remaining, freeBonusViews, rchViewsAdded, basePaid, rchPaid, totalPaid, dtIso, isLiveNow, isExhausted } = it;
+                  const livePill = isLiveNow
+                    ? `<span class="badge" style="background:rgba(22,163,74,0.14);color:#15803d;">🟢 ${lang === 'en' ? 'Live' : 'लाईव्ह'}</span>`
+                    : isExhausted
+                    ? `<span class="badge badge-hot">🔋 ${lang === 'en' ? 'Limit Hit' : 'संपले'}</span>`
+                    : ord.status === 'locked'
+                    ? `<span class="badge badge-hot">🔒 ${lang === 'en' ? 'Locked' : 'लॉक'}</span>`
+                    : `<span class="badge badge-soft">⏳ ${lang === 'en' ? 'Pending' : 'प्रलंबित'}</span>`;
 
                   return `
-                    <tr class="adm-cust-row" data-search="${searchBlob}" data-date="${dtKey}" style="border-bottom:1px solid var(--mp-border);">
+                    <tr style="border-bottom:1px solid var(--mp-border);">
+                      <td style="padding:0.55rem 0.5rem;">${livePill}</td>
                       <td style="padding:0.55rem 0.5rem;">
                         <strong>${ord.ownerName}</strong><br/>
                         <small class="text-muted">${ord.ownerPhone || ord.ownerEmail}</small>
@@ -213,11 +375,16 @@ export function renderAdminPanelPage(container) {
                       <td style="padding:0.55rem 0.5rem;">${formatAdminDate(dtIso, lang)}</td>
                       <td style="padding:0.55rem 0.5rem;font-weight:700;">${used}</td>
                       <td style="padding:0.55rem 0.5rem;font-weight:800;color:${remaining === 0 ? '#dc2626' : '#15803d'};">${remaining} ${lang === 'en' ? 'left' : 'शिल्लक'}</td>
-                      <td style="padding:0.55rem 0.5rem;">${max}</td>
-                      <td style="padding:0.55rem 0.5rem;">${ord.rechargeCount || 0} ${lang === 'en' ? 'times' : 'वेळा'} <small class="text-muted">(+${rchViewsAdded})</small></td>
+                      <td style="padding:0.55rem 0.5rem;font-weight:700;">${max}</td>
+                      <td style="padding:0.55rem 0.5rem;">
+                        ${freeBonusViews > 0
+                          ? `<span class="badge badge-gold">🎁 +${freeBonusViews} Free</span>`
+                          : `<span class="text-muted">—</span>`}
+                      </td>
+                      <td style="padding:0.55rem 0.5rem;">${ord.rechargeCount || 0} ${lang === 'en' ? 'x' : 'वेळा'} <small class="text-muted">(+${rchViewsAdded})</small></td>
                       <td style="padding:0.55rem 0.5rem;font-weight:800;color:var(--mp-primary);">
                         ${ord.paymentReceived ? `₹${totalPaid}` : `<span class="badge badge-soft">${lang === 'en' ? 'Pending' : 'प्रलंबित'}</span>`}
-                        ${rchPaid > 0 ? `<br/><small class="text-muted">(₹${basePaid} + ₹${rchPaid})</small>` : ''}
+                        ${rchPaid > 0 ? `<br/><small class="text-muted">(₹${basePaid}+₹${rchPaid})</small>` : ''}
                       </td>
                     </tr>
                   `;
@@ -227,31 +394,32 @@ export function renderAdminPanelPage(container) {
           </div>
 
           <h4 style="margin:0 0 0.6rem;font-size:0.95rem;color:var(--mp-primary);">
-            🧾 ${lang === 'en' ? 'Payment & Recharge Transaction History (Who Paid What)' : 'प्रत्येक ग्राहकाच्या पेमेंट व रिचार्ज व्यवहारांचा सविस्तर तपशील'}
+            🧾 ${lang === 'en' ? `Audit Voucher Ledger (${rangeLabel})` : `CA पावती व व्यवहार खातेवही (${rangeLabel})`}
           </h4>
-          ${analytics.transactions.length === 0 ? `
-            <p class="text-muted" style="font-size:0.84rem;margin:0;">${lang === 'en' ? 'No payment transactions yet.' : 'अद्याप कोणतेही पेमेंट व्यवहार नोंदवलेले नाहीत.'}</p>
+          ${filteredTx.length === 0 ? `
+            <p class="text-muted" style="font-size:0.84rem;margin:0;">${lang === 'en' ? 'No payment transactions match this range/search.' : 'निवडलेल्या कालावधीत कोणतेही व्यवहार नाहीत.'}</p>
           ` : `
             <div style="overflow-x:auto;">
               <table id="adm-tx-table" style="width:100%;border-collapse:collapse;font-size:0.82rem;text-align:left;">
                 <thead>
                   <tr style="border-bottom:1.5px solid var(--mp-border);color:var(--mp-text-muted);">
+                    <th style="padding:0.45rem 0.5rem;">${lang === 'en' ? 'Receipt #' : 'पावती क्र.'}</th>
                     <th style="padding:0.45rem 0.5rem;">${lang === 'en' ? 'Date & Time' : 'तारीख व वेळ'}</th>
                     <th style="padding:0.45rem 0.5rem;">${lang === 'en' ? 'Customer' : 'ग्राहक'}</th>
                     <th style="padding:0.45rem 0.5rem;">${lang === 'en' ? 'Template' : 'टेम्पलेट'}</th>
-                    <th style="padding:0.45rem 0.5rem;">${lang === 'en' ? 'Payment Type' : 'प्रकार'}</th>
-                    <th style="padding:0.45rem 0.5rem;">${lang === 'en' ? 'Views Added' : 'वाढवलेले व्ह्यूज'}</th>
+                    <th style="padding:0.45rem 0.5rem;">${lang === 'en' ? 'Type' : 'प्रकार'}</th>
+                    <th style="padding:0.45rem 0.5rem;">${lang === 'en' ? 'Views' : 'व्ह्यूज'}</th>
                     <th style="padding:0.45rem 0.5rem;">UTR</th>
                     <th style="padding:0.45rem 0.5rem;">${lang === 'en' ? 'Amount (₹)' : 'रक्कम (₹)'}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  ${analytics.transactions.map((tx) => {
+                  ${filteredTx.map((tx) => {
                     const tpl = getTemplateBySlug(tx.templateSlug);
                     const tplName = lang === 'en' ? tpl.nameEn : tpl.nameMr;
-                    const blob = `${tx.customerName} ${tx.customerEmail} ${tx.customerPhone} ${tplName} ${tx.utr} ${tx.orderId}`.toLowerCase();
                     return `
-                      <tr class="adm-tx-row" data-search="${blob}" data-date="${tx.dateKey}" style="border-bottom:1px solid var(--mp-border);">
+                      <tr style="border-bottom:1px solid var(--mp-border);">
+                        <td style="padding:0.45rem 0.5rem;"><code>${tx.receiptNo}</code></td>
                         <td style="padding:0.45rem 0.5rem;">${formatAdminDate(tx.dateIso, lang, true)}</td>
                         <td style="padding:0.45rem 0.5rem;"><strong>${tx.customerName}</strong></td>
                         <td style="padding:0.45rem 0.5rem;">${tplName}</td>
@@ -260,12 +428,15 @@ export function renderAdminPanelPage(container) {
                             ${tx.type === 'recharge'
                               ? (lang === 'en' ? '🔋 Views Recharge' : '🔋 व्ह्यूज रिचार्ज')
                               : tx.type === 'bonus'
-                              ? (lang === 'en' ? '🎁 Admin VIP Limit' : '🎁 Admin सवलत (VIP)')
+                              ? (lang === 'en' ? '🎁 Free VIP Views' : '🎁 मोफत VIP व्ह्यूज')
                               : (lang === 'en' ? '💳 Template Buy' : '💳 टेम्पलेट खरेदी')}
                           </span>
                         </td>
                         <td style="padding:0.45rem 0.5rem;font-weight:700;color:${tx.viewsAdded >= 0 ? '#15803d' : '#dc2626'};">${tx.viewsAdded >= 0 ? `+${tx.viewsAdded}` : tx.viewsAdded}</td>
-                        <td style="padding:0.45rem 0.5rem;"><code>${tx.utr}</code></td>
+                        <td style="padding:0.45rem 0.5rem;">
+                          <code>${tx.utr}</code>
+                          ${tx.isDupUtr ? `<span class="badge badge-hot" style="margin-left:4px;">⚠️ Duplicate UTR</span>` : ''}
+                        </td>
                         <td style="padding:0.45rem 0.5rem;font-weight:800;">₹${tx.amount}</td>
                       </tr>
                     `;
@@ -532,18 +703,114 @@ export function renderAdminPanelPage(container) {
     renderAdminPanelPage(container);
   });
 
-  // Live Search & Date Filter for Customer Usage & Transaction Ledger Tables
-  const applyLedgerFilters = () => {
-    const q = (container.querySelector('#adm-ledger-search')?.value || '').trim().toLowerCase();
-    const d = container.querySelector('#adm-ledger-date')?.value || '';
-    container.querySelectorAll('.adm-cust-row, .adm-tx-row').forEach((tr) => {
-      const matchSearch = !q || (tr.dataset.search || '').includes(q);
-      const matchDate = !d || tr.dataset.date === d;
-      tr.style.display = matchSearch && matchDate ? '' : 'none';
+  // Date-Range Calculator & Presets
+  container.querySelector('#adm-range-from')?.addEventListener('change', (e) => {
+    adminViewState.fromDate = e.target.value;
+    renderAdminPanelPage(container);
+  });
+  container.querySelector('#adm-range-to')?.addEventListener('change', (e) => {
+    adminViewState.toDate = e.target.value;
+    renderAdminPanelPage(container);
+  });
+  container.querySelectorAll('[data-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const now = new Date();
+      const p = btn.dataset.preset;
+      if (p === 'today') {
+        adminViewState.fromDate = toYmd(now);
+        adminViewState.toDate = toYmd(now);
+      } else if (p === '7d') {
+        const d7 = new Date(now);
+        d7.setDate(d7.getDate() - 6);
+        adminViewState.fromDate = toYmd(d7);
+        adminViewState.toDate = toYmd(now);
+      } else if (p === 'this_month') {
+        adminViewState.fromDate = toYmd(new Date(now.getFullYear(), now.getMonth(), 1));
+        adminViewState.toDate = toYmd(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+      } else if (p === 'last_month') {
+        adminViewState.fromDate = toYmd(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+        adminViewState.toDate = toYmd(new Date(now.getFullYear(), now.getMonth(), 0));
+      } else {
+        adminViewState.fromDate = '';
+        adminViewState.toDate = '';
+      }
+      renderAdminPanelPage(container);
     });
-  };
-  container.querySelector('#adm-ledger-search')?.addEventListener('input', applyLedgerFilters);
-  container.querySelector('#adm-ledger-date')?.addEventListener('change', applyLedgerFilters);
+  });
+
+  container.querySelector('#adm-gst-toggle')?.addEventListener('change', (e) => {
+    adminViewState.showGst = Boolean(e.target.checked);
+    renderAdminPanelPage(container);
+  });
+
+  container.querySelectorAll('[data-seg]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      adminViewState.segment = btn.dataset.seg;
+      renderAdminPanelPage(container);
+    });
+  });
+
+  container.querySelector('#adm-ledger-search')?.addEventListener('input', (e) => {
+    adminViewState.search = e.target.value.trim().toLowerCase();
+    renderAdminPanelPage(container);
+    const inp = container.querySelector('#adm-ledger-search');
+    if (inp) {
+      inp.focus();
+      inp.setSelectionRange(inp.value.length, inp.value.length);
+    }
+  });
+
+  container.querySelector('#adm-export-csv')?.addEventListener('click', () => {
+    const headers = ['ReceiptNo', 'Date', 'OrderID', 'Customer', 'Phone', 'Template', 'Type', 'ViewsAdded', 'UTR', 'Taxable(INR)', 'GST_18%(INR)', 'Total(INR)'];
+    const rows = analytics.transactions.map((tx) => {
+      const tpl = getTemplateBySlug(tx.templateSlug);
+      const base = +(tx.amount / 1.18).toFixed(2);
+      const gst = +(tx.amount - base).toFixed(2);
+      return [
+        tx.receiptNo,
+        tx.dateKey,
+        tx.orderId,
+        `"${String(tx.customerName || '').replace(/"/g, '""')}"`,
+        `"${String(tx.customerPhone || '').replace(/"/g, '""')}"`,
+        `"${String(tpl.nameEn).replace(/"/g, '""')}"`,
+        tx.type,
+        tx.viewsAdded,
+        `"${String(tx.utr || '').replace(/"/g, '""')}"`,
+        base,
+        gst,
+        tx.amount
+      ].join(',');
+    });
+    const csv = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
+    downloadTextFile(`mangalpatrika-ca-ledger-${toYmd(new Date())}.csv`, csv, 'text/csv;charset=utf-8');
+    showToast(lang === 'en' ? 'CA Ledger CSV downloaded!' : 'CA Excel / CSV खातेवही डाउनलोड झाली! 📥');
+  });
+
+  container.querySelector('#adm-print-report')?.addEventListener('click', () => window.print());
+
+  container.querySelector('#adm-backup-json')?.addEventListener('click', () => {
+    const json = authOrders.exportBackupJson();
+    if (json) {
+      downloadTextFile(`mangalpatrika-backup-${toYmd(new Date())}.json`, json, 'application/json;charset=utf-8');
+      showToast(lang === 'en' ? 'Full backup saved!' : 'संपूर्ण डेटा बॅकअप सेव्ह झाला! 💾');
+    }
+  });
+
+  container.querySelector('#adm-restore-json')?.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const res = authOrders.importBackupJson(String(reader.result || ''));
+      if (res.ok) {
+        showToast(lang === 'en' ? `Restored ${res.count} orders!` : `${res.count} ऑर्डर्स सुरक्षित रिस्टोअर झाले! 📂`);
+        renderAdminPanelPage(container);
+      } else {
+        showToast(res.msg || 'Restore failed');
+      }
+    };
+    reader.readAsText(file);
+  });
 
   container.querySelector('#admin-cred-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -652,6 +919,15 @@ export function renderAdminPanelPage(container) {
 
   container.querySelectorAll('[data-del-ord]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      const ord = authOrders.getOrderById(btn.dataset.delOrd);
+      if (ord && ord.paymentReceived) {
+        const ok = window.confirm(
+          lang === 'en'
+            ? `Order ${ord.id} has verified payment records (₹${ord.amount}). Delete anyway?`
+            : `ऑर्डर ${ord.id} मध्ये मंजूर पेमेंट नोंद (₹${ord.amount}) आहे. नक्की काढून टाकायची का?`
+        );
+        if (!ok) return;
+      }
       authOrders.adminDeleteOrder(btn.dataset.delOrd);
       showToast('Order removed.');
       renderAdminPanelPage(container);

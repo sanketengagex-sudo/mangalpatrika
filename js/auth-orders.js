@@ -395,17 +395,40 @@ class AuthOrdersStore {
     return true;
   }
 
-  // Admin Business Analytics: Date-wise Sales, Total Business, Customer Recharges & Remaining Views
-  getBusinessAnalytics() {
+  // Admin Business Analytics: Date-Range Sales, Total Business, Pending Receivables, VIP Bonus & Audit Checks
+  getBusinessAnalytics(fromDate = '', toDate = '') {
     const orders = this.state.orders;
+    const cfg = this.getSettings();
     const dateMap = new Map();
     const transactions = [];
+    const utrCounts = new Map();
     let purchaseRevenue = 0;
     let rechargeRevenue = 0;
     let paidOrdersCount = 0;
     let totalRechargeCount = 0;
+    let bonusViewsGiven = 0;
     let totalViewsUsed = 0;
     let totalViewsGranted = 0;
+    let pendingReceivable = 0;
+    let liveActiveCount = 0;
+    let vipCustomersCount = 0;
+    let receiptSeq = 0;
+
+    // First pass: collect UTR counts across all orders/transactions for duplicate detection
+    orders.forEach((ord) => {
+      const u1 = String(ord.utrNumber || '').trim().toUpperCase();
+      if (u1 && !u1.startsWith('PENDING') && u1 !== 'VERIFIED') {
+        utrCounts.set(u1, (utrCounts.get(u1) || 0) + 1);
+      }
+      (ord.paymentHistory || []).forEach((tx) => {
+        if (tx.type !== 'bonus') {
+          const tu = String(tx.utr || '').trim().toUpperCase();
+          if (tu && tu !== 'VERIFIED' && tu !== 'RECHARGE' && tu !== 'ADMIN-RECHARGE' && !tu.startsWith('PENDING')) {
+            utrCounts.set(tu, (utrCounts.get(tu) || 0) + 1);
+          }
+        }
+      });
+    });
 
     const ensureDateRow = (dateKey) => {
       if (!dateMap.has(dateKey)) {
@@ -416,6 +439,7 @@ class AuthOrdersStore {
           rechargeCount: 0,
           rechargeViews: 0,
           rechargeRevenue: 0,
+          bonusViews: 0,
           totalRevenue: 0
         });
       }
@@ -423,14 +447,21 @@ class AuthOrdersStore {
     };
 
     orders.forEach((ord) => {
-      if (ord.paymentReceived) {
-        paidOrdersCount += 1;
-        const used = Number(ord.viewCount) || 0;
-        const max = Number(ord.maxViews) || DEFAULT_SETTINGS.viewsPerPack;
+      const used = Number(ord.viewCount) || 0;
+      const max = Number(ord.maxViews) || cfg.viewsPerPack;
+      const history = Array.isArray(ord.paymentHistory) ? ord.paymentHistory : [];
+      const orderBonus = history.filter((t) => t.type === 'bonus').reduce((s, t) => s + (Number(t.viewsAdded) || 0), 0);
+
+      if (!ord.paymentReceived) {
+        pendingReceivable += Number(ord.amount) || cfg.templatePrice;
+      } else {
+        if (ord.status === 'active' && used < max) liveActiveCount += 1;
+        if (orderBonus > 0) vipCustomersCount += 1;
+        if (ord.rechargePending) pendingReceivable += cfg.rechargePrice;
+
         totalViewsUsed += used;
         totalViewsGranted += max;
 
-        const history = Array.isArray(ord.paymentHistory) ? ord.paymentHistory : [];
         history.forEach((tx) => {
           const amt = Number(tx.amount) || 0;
           const views = Number(tx.viewsAdded) || 0;
@@ -438,9 +469,17 @@ class AuthOrdersStore {
           const dateKey = !isNaN(dt.getTime())
             ? `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
             : 'Unknown';
+
+          if (tx.type !== 'bonus') receiptSeq += 1;
+          const receiptNo = tx.type === 'bonus' ? 'VIP-ADJ' : `MP-${String(receiptSeq).padStart(4, '0')}`;
+
+          if (fromDate && dateKey !== 'Unknown' && dateKey < fromDate) return;
+          if (toDate && dateKey !== 'Unknown' && dateKey > toDate) return;
+
           const row = ensureDateRow(dateKey);
 
           if (tx.type === 'purchase') {
+            paidOrdersCount += 1;
             purchaseRevenue += amt;
             row.purchaseCount += 1;
             row.purchaseRevenue += amt;
@@ -450,11 +489,18 @@ class AuthOrdersStore {
             row.rechargeCount += 1;
             row.rechargeViews += views;
             row.rechargeRevenue += amt;
+          } else if (tx.type === 'bonus') {
+            bonusViewsGiven += views;
+            row.bonusViews += views;
           }
           row.totalRevenue += amt;
 
+          const utrClean = String(tx.utr || '—').trim();
+          const isDupUtr = tx.type !== 'bonus' && (utrCounts.get(utrClean.toUpperCase()) || 0) > 2;
+
           transactions.push({
             id: tx.id,
+            receiptNo,
             orderId: ord.id,
             customerName: ord.ownerName,
             customerEmail: ord.ownerEmail,
@@ -465,7 +511,8 @@ class AuthOrdersStore {
             dateKey,
             amount: amt,
             viewsAdded: views,
-            utr: tx.utr || '—'
+            utr: utrClean,
+            isDupUtr
           });
         });
       }
@@ -480,12 +527,44 @@ class AuthOrdersStore {
       rechargeRevenue,
       paidOrdersCount,
       totalRechargeCount,
+      bonusViewsGiven,
+      pendingReceivable,
+      liveActiveCount,
+      vipCustomersCount,
       totalViewsUsed,
       totalViewsGranted,
       totalViewsRemaining: Math.max(0, totalViewsGranted - totalViewsUsed),
       byDate,
       transactions
     };
+  }
+
+  exportBackupJson() {
+    if (!this.isAdmin()) return '';
+    return JSON.stringify({
+      exportedAt: new Date().toISOString(),
+      version: 1,
+      settings: this.getSettings(),
+      users: this.state.users,
+      orders: this.state.orders
+    }, null, 2);
+  }
+
+  importBackupJson(rawText) {
+    if (!this.isAdmin()) return { ok: false, msg: 'Admin access required' };
+    try {
+      const parsed = JSON.parse(rawText);
+      if (!Array.isArray(parsed.orders) || !Array.isArray(parsed.users)) {
+        return { ok: false, msg: 'Invalid backup file format' };
+      }
+      this.state.orders = parsed.orders.map(normalizeOrder);
+      this.state.users = parsed.users;
+      if (parsed.settings) this.state.settings = { ...DEFAULT_SETTINGS, ...parsed.settings };
+      this.save();
+      return { ok: true, count: this.state.orders.length };
+    } catch {
+      return { ok: false, msg: 'Corrupted JSON backup file' };
+    }
   }
 
   // Admin Grants Custom Views Limit (e.g. 800, 900, 1000 for VIP / close customers within ₹499 pack)
