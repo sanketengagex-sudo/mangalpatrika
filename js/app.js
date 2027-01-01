@@ -12,6 +12,8 @@ import { renderCreateStudioPage } from './pages/create.js';
 import { renderDashboardPage, renderPricingPage } from './pages/dashboard.js';
 import { renderLoginPage } from './pages/login.js';
 import { renderAdminPanelPage } from './pages/admin.js';
+import { renderLegalPage } from './pages/legal.js';
+import { isSupabaseConfigured, cloudIncrementOrderView } from './supabase-sync.js';
 
 let activeCleanup = null;
 
@@ -175,6 +177,19 @@ function renderShell(currentPath) {
               </ul>
             </div>
             <div class="footer-col">
+              <h4>${lang === 'en' ? 'Support & Legal' : 'मदत व नियम'}</h4>
+              <ul class="footer-links">
+                <li><a href="#/terms">${lang === 'en' ? 'Terms & Conditions' : 'अटी व नियम'}</a></li>
+                <li><a href="#/refund">${lang === 'en' ? 'Payment & Refund Policy' : 'पेमेंट व परतावा धोरण'}</a></li>
+                <li><a href="#/privacy">${lang === 'en' ? 'Privacy Policy' : 'गोपनीयता धोरण'}</a></li>
+                <li>
+                  <a href="https://wa.me/${String(authOrders.getSettings().supportWhatsapp || '919800000001').replace(/\D/g, '')}" target="_blank" rel="noopener" style="font-weight:700;color:var(--mp-primary);">
+                    💬 ${lang === 'en' ? 'WhatsApp Support' : 'WhatsApp सपोर्ट'}
+                  </a>
+                </li>
+              </ul>
+            </div>
+            <div class="footer-col">
               <h4>${lang === 'en' ? 'Language' : 'भाषा निवडा'}</h4>
               <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
                 <button type="button" class="filter-chip ${lang === 'mr' ? 'active' : ''}" id="ft-lang-mr">मराठी</button>
@@ -183,7 +198,7 @@ function renderShell(currentPath) {
             </div>
           </div>
           <div style="border-top:1px solid var(--mp-border);padding-top:1.25rem;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0.75rem;font-size:0.82rem;color:var(--mp-text-muted);">
-            <span>© 2026 मंगलपत्रिका (MangalPatrika). All rights reserved.</span>
+            <span>© 2027 मंगलपत्रिका (MangalPatrika). All rights reserved.</span>
             <span>Made with ❤️ for Indian Weddings</span>
           </div>
         </div>
@@ -242,6 +257,9 @@ function route() {
   } else if (path === '/admin') {
     document.title = 'Admin Panel — मंगलपत्रिका';
     renderAdminPanelPage(pageRoot);
+  } else if (path === '/terms' || path === '/privacy' || path === '/refund') {
+    document.title = 'नियम व सहाय्य — मंगलपत्रिका | MangalPatrika';
+    renderLegalPage(pageRoot, path.slice(1));
   } else if (path === '/invite/custom' || path.endsWith('-invitation')) {
     const orderById = params.oid ? authOrders.getOrderById(params.oid) : null;
     const myOrder = orderById || authOrders.getMyLatestOrder();
@@ -346,4 +364,9 @@ window.addEventListener('hashchange', route);
 window.addEventListener('DOMContentLoaded', route);
 if (document.readyState !== 'loading') {
   route();
+}
+if (isSupabaseConfigured()) {
+  authOrders.hydrateFromCloud().then((changed) => {
+    if (changed) route();
+  });
 }

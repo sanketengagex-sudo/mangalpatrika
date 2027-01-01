@@ -2,6 +2,7 @@
 import { authOrders } from '../auth-orders.js';
 import { getTemplateBySlug } from '../templates-data.js';
 import { generateUpiQrSvg } from '../svg-art.js';
+import { isSupabaseConfigured } from '../supabase-sync.js';
 import { store, showToast, buildInvitationSlug, encodeSharePayload } from '../store.js';
 
 function compressAdminQrFile(file, maxDim = 520) {
@@ -475,9 +476,19 @@ export function renderAdminPanelPage(container) {
                     <input type="text" id="adm-set-upi" class="form-input" value="${cfg.merchantUpiId}" required />
                   </div>
                 </div>
+                <div class="form-grid-2" style="gap:0.75rem;">
+                  <div class="form-group" style="margin:0;">
+                    <label class="form-label">${lang === 'en' ? 'Merchant Display Name' : 'पेमेंट नाव (Merchant Name)'}</label>
+                    <input type="text" id="adm-set-mname" class="form-input" value="${cfg.merchantName}" required />
+                  </div>
+                  <div class="form-group" style="margin:0;">
+                    <label class="form-label">${lang === 'en' ? 'Support WhatsApp (with 91)' : 'सपोर्ट WhatsApp नंबर (91 सह)'}</label>
+                    <input type="text" id="adm-set-wa" class="form-input" value="${cfg.supportWhatsapp || '919800000001'}" required />
+                  </div>
+                </div>
                 <div class="form-group" style="margin:0;">
-                  <label class="form-label">${lang === 'en' ? 'Merchant Display Name' : 'पेमेंट नाव (Merchant Name)'}</label>
-                  <input type="text" id="adm-set-mname" class="form-input" value="${cfg.merchantName}" required />
+                  <label class="form-label">${lang === 'en' ? 'Support Email' : 'सपोर्ट ईमेल'}</label>
+                  <input type="email" id="adm-set-supemail" class="form-input" value="${cfg.supportEmail || 'support@mangalpatrika.in'}" required />
                 </div>
                 <div style="display:flex;flex-wrap:wrap;gap:0.65rem;align-items:center;">
                   <button type="submit" class="btn btn-primary btn-sm">💾 ${lang === 'en' ? 'Save Charges & Settings' : 'दर व QR सेटिंग्ज सेव्ह करा'}</button>
@@ -666,10 +677,14 @@ export function renderAdminPanelPage(container) {
               </div>
             `).join('')}
           </div>
-          <div style="padding:0.85rem;border-radius:10px;background:var(--mp-primary-soft);font-size:0.82rem;color:var(--mp-text);">
-            ℹ️ ${lang === 'en'
-              ? 'Static GitHub Pages Mode: Settings, 1-time edit locks, and the 500-view quota counter are persisted locally in browser storage. Connect a backend database (e.g. Supabase) to synchronize global guest open counts across 500 separate guest phones.'
-              : 'सूचना: सध्या ही साईट GitHub Pages वर स्टॅटिक असल्याने पेमेंट मंजुरी, १-वेळ एडिट लॉक आणि ५०० व्ह्यूजचा काउंटर ब्राउझरमध्ये सेव्ह होतो. ५०० वेगवेगळ्या ग्राहकांच्या मोबाईलवरून एकत्रित मोजणीसाठी पुढे Supabase बॅकएंड जोडता येईल.'}
+          <div style="padding:0.85rem;border-radius:10px;background:${isSupabaseConfigured() ? 'rgba(22,163,74,0.1)' : 'var(--mp-primary-soft)'};font-size:0.82rem;color:var(--mp-text);">
+            ${isSupabaseConfigured()
+              ? (lang === 'en'
+                ? '🟢 <strong>Supabase Cloud Sync Active:</strong> Orders, 1-time edit locks, and 500-view quotas are synchronized across all customer & guest devices.'
+                : '🟢 <strong>Supabase Cloud जोडलेले आहे:</strong> सर्व ऑर्डर्स, १-वेळ एडिट लॉक आणि ५०० व्ह्यूज काउंटर सर्व डिव्हाइसेसवर रिअल-टाइम सिंक होत आहेत.')
+              : (lang === 'en'
+                ? '☁️ <strong>Cloud Sync Ready (Local Mode Active):</strong> Paste your free Supabase URL & Anon Key in <code>js/supabase-config.js</code> and run <code>supabase-schema.sql</code> to sync across all phones globally.'
+                : '☁️ <strong>Cloud डेटाबेस (Supabase) सेटअप तयार:</strong> सध्या स्थानिक ब्राउझर मोड सुरू आहे. सर्व ग्राहकांच्या मोबाईलवर रिअल-टाइम सिंक व ५०० व्ह्यूज मोजणीसाठी <code>supabase-schema.sql</code> चालवून <code>js/supabase-config.js</code> मध्ये Supabase URL व Key पेस्ट करा.')}
           </div>
         </div>
       </div>
@@ -683,9 +698,11 @@ export function renderAdminPanelPage(container) {
       viewsPerPack: Number(container.querySelector('#adm-set-views').value),
       rechargePrice: Number(container.querySelector('#adm-set-recharge').value),
       merchantUpiId: container.querySelector('#adm-set-upi').value.trim(),
-      merchantName: container.querySelector('#adm-set-mname').value.trim()
+      merchantName: container.querySelector('#adm-set-mname').value.trim(),
+      supportWhatsapp: container.querySelector('#adm-set-wa').value.trim(),
+      supportEmail: container.querySelector('#adm-set-supemail').value.trim()
     });
-    showToast(lang === 'en' ? 'Pricing & QR Settings saved!' : '₹४९९ दर, ५०० व्ह्यूज व QR सेटिंग्ज सेव्ह झाले! ✅');
+    showToast(lang === 'en' ? 'Pricing, QR & Support Settings saved!' : '₹४९९ दर, QR व सपोर्ट सेटिंग्ज सेव्ह झाले! ✅');
     renderAdminPanelPage(container);
   });
 

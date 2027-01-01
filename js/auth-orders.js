@@ -1,6 +1,13 @@
 // Authentication, ₹499 QR Payment Approval, 1-Time Customer Edit, 500-View Limit & Recharge Store
 // Note: Persisted in browser localStorage for standalone static GitHub Pages operation.
 import { store } from './store.js';
+import {
+  isSupabaseConfigured,
+  cloudFetchOrders,
+  cloudFetchSettings,
+  cloudUpsertOrder,
+  cloudUpsertSettings
+} from './supabase-sync.js';
 
 const AUTH_KEY = 'mangalpatrika_auth_orders_v1';
 
@@ -10,7 +17,9 @@ const DEFAULT_SETTINGS = {
   rechargePrice: 199,
   merchantName: 'मंगलपत्रिका (MangalPatrika)',
   merchantUpiId: 'mangalpatrika@upi',
-  merchantQrImage: ''
+  merchantQrImage: '',
+  supportWhatsapp: '919800000001',
+  supportEmail: 'support@mangalpatrika.in'
 };
 
 const DEFAULT_USERS = [
@@ -158,10 +167,63 @@ class AuthOrdersStore {
       ...partial,
       templatePrice: Math.max(1, Number(partial.templatePrice ?? cur.templatePrice) || 499),
       viewsPerPack: Math.max(1, Number(partial.viewsPerPack ?? cur.viewsPerPack) || 500),
-      rechargePrice: Math.max(1, Number(partial.rechargePrice ?? cur.rechargePrice) || 199)
+      rechargePrice: Math.max(1, Number(partial.rechargePrice ?? cur.rechargePrice) || 199),
+      supportWhatsapp: String(partial.supportWhatsapp ?? cur.supportWhatsapp).replace(/\D/g, '') || cur.supportWhatsapp,
+      supportEmail: String(partial.supportEmail ?? cur.supportEmail).trim() || cur.supportEmail
     };
     this.save();
+    cloudUpsertSettings(this.state.settings);
     return true;
+  }
+
+  async hydrateFromCloud() {
+    if (!isSupabaseConfigured()) return false;
+    const [remoteCfg, remoteOrders] = await Promise.all([cloudFetchSettings(), cloudFetchOrders()]);
+    let changed = false;
+    if (remoteCfg) {
+      this.state.settings = {
+        ...this.getSettings(),
+        templatePrice: remoteCfg.template_price ?? 499,
+        viewsPerPack: remoteCfg.views_per_pack ?? 500,
+        rechargePrice: remoteCfg.recharge_price ?? 199,
+        merchantName: remoteCfg.merchant_name || DEFAULT_SETTINGS.merchantName,
+        merchantUpiId: remoteCfg.merchant_upi_id || DEFAULT_SETTINGS.merchantUpiId,
+        merchantQrImage: remoteCfg.merchant_qr_url || '',
+        supportWhatsapp: remoteCfg.support_whatsapp || DEFAULT_SETTINGS.supportWhatsapp,
+        supportEmail: remoteCfg.support_email || DEFAULT_SETTINGS.supportEmail
+      };
+      changed = true;
+    }
+    if (Array.isArray(remoteOrders) && remoteOrders.length) {
+      this.state.orders = remoteOrders.map((r) => normalizeOrder({
+        id: r.id,
+        ownerEmail: r.owner_email,
+        ownerName: r.owner_name,
+        ownerPhone: r.owner_phone,
+        templateSlug: r.template_slug,
+        utrNumber: r.utr_number,
+        amount: r.amount,
+        paymentReceived: r.payment_received,
+        whatsappAllowed: r.whatsapp_allowed,
+        adminOnlyEdit: r.admin_only_edit,
+        editUsedCount: r.edit_used_count,
+        maxCustomerEdits: r.max_customer_edits,
+        viewCount: r.view_count,
+        maxViews: r.max_views,
+        rechargePending: r.recharge_pending,
+        rechargeUtr: r.recharge_utr,
+        rechargeCount: r.recharge_count,
+        rechargeAmountTotal: r.recharge_amount_total,
+        status: r.status,
+        paidAt: r.paid_at,
+        data: r.data,
+        paymentHistory: r.payment_history,
+        createdAt: r.created_at
+      }));
+      changed = true;
+    }
+    if (changed) this.save();
+    return changed;
   }
 
   getCurrentUser() {
@@ -274,6 +336,7 @@ class AuthOrdersStore {
       existing.maxViews = cfg.viewsPerPack;
       existing.data = { ...customData };
       this.save();
+      cloudUpsertOrder(existing);
       return existing;
     }
 
@@ -304,6 +367,7 @@ class AuthOrdersStore {
     };
     this.state.orders.unshift(order);
     this.save();
+    cloudUpsertOrder(order);
     return order;
   }
 
@@ -336,6 +400,7 @@ class AuthOrdersStore {
     // Allow 1-time customer edit if not yet used; afterward lock to Admin!
     ord.adminOnlyEdit = ord.editUsedCount >= ord.maxCustomerEdits;
     this.save();
+    cloudUpsertOrder(ord);
     return true;
   }
 
@@ -354,6 +419,7 @@ class AuthOrdersStore {
     ord.editUsedCount = (ord.editUsedCount || 0) + 1;
     ord.adminOnlyEdit = true;
     this.save();
+    cloudUpsertOrder(ord);
     return { ok: true, order: ord };
   }
 
@@ -392,6 +458,7 @@ class AuthOrdersStore {
     });
     ord.rechargeUtr = '';
     this.save();
+    cloudUpsertOrder(ord);
     return true;
   }
 
