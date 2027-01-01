@@ -1,5 +1,4 @@
-// Lightweight Zero-Dependency Supabase Cloud Sync Engine (REST + RPC + Storage)
-// Runs gracefully as no-op until SUPABASE_CONFIG.url and SUPABASE_CONFIG.anonKey are set.
+// Lightweight Zero-Dependency Supabase Cloud Sync Engine (REST + RPC)
 import { SUPABASE_CONFIG } from './supabase-config.js';
 
 export function isSupabaseConfigured() {
@@ -12,11 +11,43 @@ export function isSupabaseConfigured() {
 }
 
 function getHeaders(extra = {}) {
-  return {
+  const h = {
     apikey: SUPABASE_CONFIG.anonKey,
-    Authorization: `Bearer ${SUPABASE_CONFIG.anonKey}`,
     'Content-Type': 'application/json',
     ...extra
+  };
+  if (SUPABASE_CONFIG.anonKey.startsWith('eyJ')) {
+    h.Authorization = `Bearer ${SUPABASE_CONFIG.anonKey}`;
+  }
+  return h;
+}
+
+export function mapRemoteOrderRow(r) {
+  if (!r) return null;
+  return {
+    id: r.id,
+    ownerEmail: r.owner_email,
+    ownerName: r.owner_name,
+    ownerPhone: r.owner_phone || '',
+    templateSlug: r.template_slug,
+    utrNumber: r.utr_number || '',
+    amount: r.amount,
+    paymentReceived: Boolean(r.payment_received),
+    whatsappAllowed: Boolean(r.whatsapp_allowed),
+    adminOnlyEdit: Boolean(r.admin_only_edit),
+    editUsedCount: r.edit_used_count ?? 0,
+    maxCustomerEdits: r.max_customer_edits ?? 1,
+    viewCount: r.view_count ?? 0,
+    maxViews: r.max_views ?? 500,
+    rechargePending: Boolean(r.recharge_pending),
+    rechargeUtr: r.recharge_utr || '',
+    rechargeCount: r.recharge_count ?? 0,
+    rechargeAmountTotal: r.recharge_amount_total ?? 0,
+    status: r.status || 'pending_payment',
+    paidAt: r.paid_at || '',
+    data: r.data || {},
+    paymentHistory: Array.isArray(r.payment_history) ? r.payment_history : [],
+    createdAt: r.created_at || new Date().toISOString()
   };
 }
 
@@ -28,7 +59,21 @@ export async function cloudFetchOrders() {
     });
     if (!res.ok) return null;
     const rows = await res.json();
-    return Array.isArray(rows) ? rows : null;
+    return Array.isArray(rows) ? rows.map(mapRemoteOrderRow) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function cloudFetchOrderById(orderId) {
+  if (!isSupabaseConfigured() || !orderId) return null;
+  try {
+    const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/mp_orders?id=eq.${encodeURIComponent(orderId)}&select=*`, {
+      headers: getHeaders()
+    });
+    if (!res.ok) return null;
+    const rows = await res.json();
+    return Array.isArray(rows) && rows[0] ? mapRemoteOrderRow(rows[0]) : null;
   } catch {
     return null;
   }
@@ -80,6 +125,19 @@ export async function cloudUpsertOrder(ord) {
       method: 'POST',
       headers: getHeaders({ Prefer: 'resolution=merge-duplicates' }),
       body: JSON.stringify(payload)
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function cloudDeleteOrder(orderId) {
+  if (!isSupabaseConfigured() || !orderId) return false;
+  try {
+    const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/mp_orders?id=eq.${encodeURIComponent(orderId)}`, {
+      method: 'DELETE',
+      headers: getHeaders()
     });
     return res.ok;
   } catch {

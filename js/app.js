@@ -261,88 +261,90 @@ function route() {
     document.title = 'नियम व सहाय्य — मंगलपत्रिका | MangalPatrika';
     renderLegalPage(pageRoot, path.slice(1));
   } else if (path === '/invite/custom' || path.endsWith('-invitation')) {
-    const orderById = params.oid ? authOrders.getOrderById(params.oid) : null;
-    const myOrder = orderById || authOrders.getMyLatestOrder();
-    const sharedPatch = params.d ? decodeSharePayload(params.d) : null;
-    const isLocallyUnlocked = Boolean(myOrder && myOrder.paymentReceived && myOrder.status === 'active');
-    const isShareUnlocked = Boolean(sharedPatch && sharedPatch.approved && (!myOrder || isLocallyUnlocked));
+    (async () => {
+      const orderById = params.oid ? await authOrders.fetchOrderByIdCloud(params.oid) : null;
+      const myOrder = orderById || authOrders.getMyLatestOrder();
+      const sharedPatch = params.d ? decodeSharePayload(params.d) : null;
+      const isLocallyUnlocked = Boolean(myOrder && myOrder.paymentReceived && myOrder.status === 'active');
+      const isShareUnlocked = Boolean(sharedPatch && sharedPatch.approved && (!myOrder || isLocallyUnlocked));
 
-    // Gate 1: Payment Verification
-    if (!authOrders.isAdmin() && !isLocallyUnlocked && !isShareUnlocked) {
-      const l = store.state.lang;
-      const cfg = authOrders.getSettings();
-      pageRoot.innerHTML = `
-        <section class="section">
-          <div class="container" style="max-width:540px;text-align:center;">
-            <div class="studio-panel">
-              <div style="font-size:2.5rem;margin-bottom:0.5rem;">🔒</div>
-              <h1 class="section-title" style="font-size:1.55rem;margin-bottom:0.5rem;">
-                ${l === 'en' ? 'Template Payment Verification Pending' : 'पत्रिका पेमेंट पडताळणी प्रलंबित आहे'}
-              </h1>
-              <p class="text-muted" style="font-size:0.92rem;margin-bottom:1.25rem;">
-                ${l === 'en'
-                  ? `Please complete QR payment of ₹${cfg.templatePrice} first. Once Admin verifies payment, you get 1-time edit access and 500 guest link opens.`
-                  : `कृपया आधी QR वर ₹${cfg.templatePrice} पेमेंट पूर्ण करा. Admin कडून पेमेंट मंजूर झाल्यावर तुम्हाला १ वेळा एडिट व ${cfg.viewsPerPack} पाहुण्यांसाठी लिंक उघडेल.`}
-              </p>
-              <div style="display:flex;flex-wrap:wrap;gap:0.7rem;justify-content:center;">
-                <a href="#/create" class="btn btn-primary">💳 ${l === 'en' ? `Pay ₹${cfg.templatePrice} & Customize` : `₹${cfg.templatePrice} पेमेंट करा`}</a>
-                <a href="#/login" class="btn btn-outline">🛡️ ${l === 'en' ? 'Admin Login' : 'Admin लॉगिन'}</a>
+      // Gate 1: Payment Verification
+      if (!authOrders.isAdmin() && !isLocallyUnlocked && !isShareUnlocked) {
+        const l = store.state.lang;
+        const cfg = authOrders.getSettings();
+        pageRoot.innerHTML = `
+          <section class="section">
+            <div class="container" style="max-width:540px;text-align:center;">
+              <div class="studio-panel">
+                <div style="font-size:2.5rem;margin-bottom:0.5rem;">🔒</div>
+                <h1 class="section-title" style="font-size:1.55rem;margin-bottom:0.5rem;">
+                  ${l === 'en' ? 'Template Payment Verification Pending' : 'पत्रिका पेमेंट पडताळणी प्रलंबित आहे'}
+                </h1>
+                <p class="text-muted" style="font-size:0.92rem;margin-bottom:1.25rem;">
+                  ${l === 'en'
+                    ? `Please complete QR payment of ₹${cfg.templatePrice} first. Once Admin verifies payment, you get 1-time edit access and 500 guest link opens.`
+                    : `कृपया आधी QR वर ₹${cfg.templatePrice} पेमेंट पूर्ण करा. Admin कडून पेमेंट मंजूर झाल्यावर तुम्हाला १ वेळा एडिट व ${cfg.viewsPerPack} पाहुण्यांसाठी लिंक उघडेल.`}
+                </p>
+                <div style="display:flex;flex-wrap:wrap;gap:0.7rem;justify-content:center;">
+                  <a href="#/create" class="btn btn-primary">💳 ${l === 'en' ? `Pay ₹${cfg.templatePrice} & Customize` : `₹${cfg.templatePrice} पेमेंट करा`}</a>
+                  <a href="#/login" class="btn btn-outline">🛡️ ${l === 'en' ? 'Admin Login' : 'Admin लॉगिन'}</a>
+                </div>
               </div>
             </div>
-          </div>
-        </section>
-      `;
-      return;
-    }
+          </section>
+        `;
+        return;
+      }
 
-    // Gate 2: 500-Open Guest Quota Enforcement (501st+ visitor sees Recharge Required screen)
-    const shareKey = `${path}|${(params.d || '').slice(0, 32)}`;
-    const viewCheck = authOrders.checkAndRecordOpen(orderById?.id || myOrder?.id || '', shareKey);
-    if (!viewCheck.allowed) {
-      const l = store.state.lang;
-      const cfg = authOrders.getSettings();
-      pageRoot.innerHTML = `
-        <section class="section">
-          <div class="container" style="max-width:560px;text-align:center;">
-            <div class="studio-panel" style="border-color:#dc2626;">
-              <div style="font-size:2.6rem;margin-bottom:0.5rem;">🔋</div>
-              <h1 class="section-title" style="font-size:1.55rem;margin-bottom:0.5rem;color:#b91c1c;">
-                ${l === 'en'
-                  ? `${viewCheck.maxViews}-Guest View Limit Reached!`
-                  : `पत्रिका पाहण्याची ${viewCheck.maxViews} ग्राहकांची मर्यादा पूर्ण झाली आहे!`}
-              </h1>
-              <p class="text-muted" style="font-size:0.93rem;line-height:1.65;margin-bottom:1.25rem;">
-                ${l === 'en'
-                  ? `This wedding invitation link has already been opened ${viewCheck.viewCount} times (limit: ${viewCheck.maxViews}). Visitor #${viewCheck.viewCount + 1} onward requires the patrika buyer to recharge (₹${cfg.rechargePrice} for +${cfg.viewsPerPack} more opens).`
-                  : `ही लग्नपत्रिका ${viewCheck.viewCount} वेळा ओपन झाली आहे (मर्यादा: ${viewCheck.maxViews}). ${viewCheck.maxViews + 1} व्या क्रमांकापासून पुढे ही लिंक पाहण्यासाठी पत्रिका खरेदीदाराने ₹${cfg.rechargePrice} चे रिचार्ज (+${cfg.viewsPerPack} व्ह्यूज) करणे आवश्यक आहे.`}
-              </p>
-              <div style="display:flex;flex-wrap:wrap;gap:0.75rem;justify-content:center;">
-                <a href="#/create" class="btn btn-primary">💳 ${l === 'en' ? `Buyer Recharge (₹${cfg.rechargePrice})` : `खरेदीदाराने रिचार्ज करा (₹${cfg.rechargePrice})`}</a>
-                <a href="#/login" class="btn btn-outline">🛡️ ${l === 'en' ? 'Admin Approve Recharge' : 'Admin लॉगिन'}</a>
+      // Gate 2: 500-Open Guest Quota Enforcement (atomic Supabase RPC + local fallback)
+      const shareKey = `${path}|${(params.d || '').slice(0, 32)}`;
+      const viewCheck = await authOrders.checkAndRecordOpenAsync(orderById?.id || myOrder?.id || '', shareKey);
+      if (!viewCheck.allowed) {
+        const l = store.state.lang;
+        const cfg = authOrders.getSettings();
+        pageRoot.innerHTML = `
+          <section class="section">
+            <div class="container" style="max-width:560px;text-align:center;">
+              <div class="studio-panel" style="border-color:#dc2626;">
+                <div style="font-size:2.6rem;margin-bottom:0.5rem;">🔋</div>
+                <h1 class="section-title" style="font-size:1.55rem;margin-bottom:0.5rem;color:#b91c1c;">
+                  ${l === 'en'
+                    ? `${viewCheck.maxViews}-Guest View Limit Reached!`
+                    : `पत्रिका पाहण्याची ${viewCheck.maxViews} ग्राहकांची मर्यादा पूर्ण झाली आहे!`}
+                </h1>
+                <p class="text-muted" style="font-size:0.93rem;line-height:1.65;margin-bottom:1.25rem;">
+                  ${l === 'en'
+                    ? `This wedding invitation link has already been opened ${viewCheck.viewCount} times (limit: ${viewCheck.maxViews}). Visitor #${viewCheck.viewCount + 1} onward requires the patrika buyer to recharge (₹${cfg.rechargePrice} for +${cfg.viewsPerPack} more opens).`
+                    : `ही लग्नपत्रिका ${viewCheck.viewCount} वेळा ओपन झाली आहे (मर्यादा: ${viewCheck.maxViews}). ${viewCheck.maxViews + 1} व्या क्रमांकापासून पुढे ही लिंक पाहण्यासाठी पत्रिका खरेदीदाराने ₹${cfg.rechargePrice} चे रिचार्ज (+${cfg.viewsPerPack} व्ह्यूज) करणे आवश्यक आहे.`}
+                </p>
+                <div style="display:flex;flex-wrap:wrap;gap:0.75rem;justify-content:center;">
+                  <a href="#/create" class="btn btn-primary">💳 ${l === 'en' ? `Buyer Recharge (₹${cfg.rechargePrice})` : `खरेदीदाराने रिचार्ज करा (₹${cfg.rechargePrice})`}</a>
+                  <a href="#/login" class="btn btn-outline">🛡️ ${l === 'en' ? 'Admin Approve Recharge' : 'Admin लॉगिन'}</a>
+                </div>
               </div>
             </div>
-          </div>
-        </section>
-      `;
-      return;
-    }
+          </section>
+        `;
+        return;
+      }
 
-    const baseData = orderById?.data || store.state.custom;
-    const custom = sharedPatch ? { ...baseData, ...sharedPatch } : baseData;
-    const tpl = getTemplateBySlug(custom.templateSlug);
-    const gFirst = (custom.groomEn || custom.groomMr || '').trim().split(/\s+/)[0];
-    const bFirst = (custom.brideEn || custom.brideMr || '').trim().split(/\s+/)[0];
-    if (gFirst && bFirst) {
-      document.title = store.state.lang === 'en'
-        ? `${gFirst} & ${bFirst} — Wedding Invitation`
-        : `${gFirst} आणि ${bFirst} — शुभविवाह निमंत्रण`;
-    }
-    activeCleanup = mountInteractivePatrika(pageRoot, {
-      tpl,
-      data: custom,
-      guestName: params.guest || '',
-      initiallyOpen: params.open === '1'
-    });
+      const baseData = orderById?.data || store.state.custom;
+      const custom = sharedPatch ? { ...baseData, ...sharedPatch } : baseData;
+      const tpl = getTemplateBySlug(custom.templateSlug);
+      const gFirst = (custom.groomEn || custom.groomMr || '').trim().split(/\s+/)[0];
+      const bFirst = (custom.brideEn || custom.brideMr || '').trim().split(/\s+/)[0];
+      if (gFirst && bFirst) {
+        document.title = store.state.lang === 'en'
+          ? `${gFirst} & ${bFirst} — Wedding Invitation`
+          : `${gFirst} आणि ${bFirst} — शुभविवाह निमंत्रण`;
+      }
+      activeCleanup = mountInteractivePatrika(pageRoot, {
+        tpl,
+        data: custom,
+        guestName: params.guest || '',
+        initiallyOpen: params.open === '1'
+      });
+    })();
   } else if (path === '/create') {
     document.title = 'मंगलपत्रिका — डिजिटल भारतीय लग्नपत्रिका | MangalPatrika';
     renderCreateStudioPage(pageRoot, params);
@@ -367,6 +369,8 @@ if (document.readyState !== 'loading') {
 }
 if (isSupabaseConfigured()) {
   authOrders.hydrateFromCloud().then((changed) => {
-    if (changed) route();
+    const { path } = parseHashRoute();
+    const isInvite = path.startsWith('/demo/') || path.startsWith('/invite/') || path.endsWith('-invitation');
+    if (changed && !isInvite) route();
   });
 }

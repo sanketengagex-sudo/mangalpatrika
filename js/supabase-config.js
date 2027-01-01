@@ -1,7 +1,6 @@
-// Supabase Cloud Configuration (Fill in after creating a free project at https://supabase.com)
-// Leave blank to run in local browser storage mode.
+// Supabase Cloud Configuration (Connected to Mumbai ap-south-1 Project: mangalpatrika)
 export const SUPABASE_CONFIG = {
-  url: '',      // e.g. 'https://abcdefghijkl.supabase.co'
-  anonKey: '',  // Public Supabase anon key (safe for frontend with RLS policies)
+  url: 'https://hdsfnfkmrbubdmdbhpel.supabase.co',
+  anonKey: 'sb_publishable_4fOJvCDBeK4ZE7vLYZta8Q_1eSQFv4L',
   mediaBucket: 'mp-media'
 };

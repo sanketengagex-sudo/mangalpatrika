@@ -4,9 +4,12 @@ import { store } from './store.js';
 import {
   isSupabaseConfigured,
   cloudFetchOrders,
+  cloudFetchOrderById,
   cloudFetchSettings,
   cloudUpsertOrder,
-  cloudUpsertSettings
+  cloudDeleteOrder,
+  cloudUpsertSettings,
+  cloudIncrementOrderView
 } from './supabase-sync.js';
 
 const AUTH_KEY = 'mangalpatrika_auth_orders_v1';
@@ -195,35 +198,23 @@ class AuthOrdersStore {
       changed = true;
     }
     if (Array.isArray(remoteOrders) && remoteOrders.length) {
-      this.state.orders = remoteOrders.map((r) => normalizeOrder({
-        id: r.id,
-        ownerEmail: r.owner_email,
-        ownerName: r.owner_name,
-        ownerPhone: r.owner_phone,
-        templateSlug: r.template_slug,
-        utrNumber: r.utr_number,
-        amount: r.amount,
-        paymentReceived: r.payment_received,
-        whatsappAllowed: r.whatsapp_allowed,
-        adminOnlyEdit: r.admin_only_edit,
-        editUsedCount: r.edit_used_count,
-        maxCustomerEdits: r.max_customer_edits,
-        viewCount: r.view_count,
-        maxViews: r.max_views,
-        rechargePending: r.recharge_pending,
-        rechargeUtr: r.recharge_utr,
-        rechargeCount: r.recharge_count,
-        rechargeAmountTotal: r.recharge_amount_total,
-        status: r.status,
-        paidAt: r.paid_at,
-        data: r.data,
-        paymentHistory: r.payment_history,
-        createdAt: r.created_at
-      }));
+      this.state.orders = remoteOrders.map((r) => normalizeOrder(r));
       changed = true;
     }
     if (changed) this.save();
     return changed;
+  }
+
+  async fetchOrderByIdCloud(orderId) {
+    if (!isSupabaseConfigured() || !orderId) return this.getOrderById(orderId);
+    const remote = await cloudFetchOrderById(orderId);
+    if (!remote) return this.getOrderById(orderId);
+    const norm = normalizeOrder(remote);
+    const idx = this.state.orders.findIndex((o) => o.id === norm.id);
+    if (idx >= 0) this.state.orders[idx] = norm;
+    else this.state.orders.unshift(norm);
+    this.save();
+    return norm;
   }
 
   getCurrentUser() {
@@ -656,6 +647,7 @@ class AuthOrdersStore {
       });
     }
     this.save();
+    cloudUpsertOrder(ord);
     return true;
   }
 
@@ -666,6 +658,7 @@ class AuthOrdersStore {
     if (!ord) return false;
     ord.viewCount = Math.max(0, Number(newCount) || 0);
     this.save();
+    cloudUpsertOrder(ord);
     return true;
   }
 
@@ -677,6 +670,7 @@ class AuthOrdersStore {
     ord.maxCustomerEdits = (ord.editUsedCount || 0) + 1;
     ord.adminOnlyEdit = false;
     this.save();
+    cloudUpsertOrder(ord);
     return true;
   }
 
@@ -686,6 +680,7 @@ class AuthOrdersStore {
     if (!ord) return false;
     ord.whatsappAllowed = !ord.whatsappAllowed;
     this.save();
+    cloudUpsertOrder(ord);
     return true;
   }
 
@@ -696,6 +691,7 @@ class AuthOrdersStore {
     ord.status = ord.status === 'locked' ? (ord.paymentReceived ? 'active' : 'pending_payment') : 'locked';
     if (ord.status === 'locked') ord.whatsappAllowed = false;
     this.save();
+    cloudUpsertOrder(ord);
     return true;
   }
 
@@ -706,6 +702,7 @@ class AuthOrdersStore {
     ord.templateSlug = customData.templateSlug;
     ord.data = { ...customData };
     this.save();
+    cloudUpsertOrder(ord);
     return true;
   }
 
@@ -713,7 +710,30 @@ class AuthOrdersStore {
     if (!this.isAdmin()) return false;
     this.state.orders = this.state.orders.filter((o) => o.id !== orderId);
     this.save();
+    cloudDeleteOrder(orderId);
     return true;
+  }
+
+  async checkAndRecordOpenAsync(orderId, shareKey = '') {
+    if (!this.isAdmin() && orderId && isSupabaseConfigured()) {
+      const rpcRes = await cloudIncrementOrderView(orderId);
+      if (rpcRes && typeof rpcRes.allowed === 'boolean') {
+        const ord = this.getOrderById(orderId);
+        if (ord) {
+          ord.viewCount = Number(rpcRes.view_count) || ord.viewCount;
+          ord.maxViews = Number(rpcRes.max_views) || ord.maxViews;
+          this.save();
+        }
+        return {
+          allowed: rpcRes.allowed,
+          reason: rpcRes.reason || '',
+          viewCount: Number(rpcRes.view_count) || 0,
+          maxViews: Number(rpcRes.max_views) || this.getSettings().viewsPerPack,
+          orderId
+        };
+      }
+    }
+    return this.checkAndRecordOpen(orderId, shareKey);
   }
 
   // 500-View Quota Enforcement on Invitation Link Opens
