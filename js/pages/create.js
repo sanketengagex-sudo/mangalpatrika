@@ -1,6 +1,7 @@
 // Live Split-Screen Indian Wedding Invitation Customizer Studio (with Full Names + Music Upload)
 import { TEMPLATES, getTemplateBySlug } from '../templates-data.js';
 import { renderTemplateMiniArtwork } from '../components/invitation-renderer.js';
+import { generateUpiQrSvg } from '../svg-art.js';
 import { generateWhatsAppInvite } from '../ai-wishes.js';
 import { saveCustomMusic, loadCustomMusic, clearCustomMusic } from '../music-storage.js';
 import { patrikaAudio } from '../audio.js';
@@ -20,9 +21,17 @@ export function renderCreateStudioPage(container, queryParams = {}) {
     store.applyTemplateToCustom(queryParams.template);
   }
 
+  const cfg = authOrders.getSettings();
   const myOrder = authOrders.getMyLatestOrder();
   const canEdit = authOrders.canCustomerEdit();
   const canShareWa = authOrders.canShareWhatsApp();
+  const editRemaining = !isAdmin && myOrder && myOrder.paymentReceived && canEdit;
+  const viewUsed = myOrder ? (myOrder.viewCount || 0) : 0;
+  const viewMax = myOrder ? (myOrder.maxViews || cfg.viewsPerPack) : cfg.viewsPerPack;
+  const limitHit = Boolean(myOrder && myOrder.paymentReceived && viewUsed >= viewMax);
+  const qrHtml = cfg.merchantQrImage
+    ? `<img src="${cfg.merchantQrImage}" alt="Payment QR" style="width:138px;height:138px;object-fit:contain;border-radius:10px;background:#fff;padding:6px;border:1px solid var(--mp-border);" />`
+    : `<div style="width:138px;height:138px;margin:0 auto;">${generateUpiQrSvg(cfg.merchantUpiId, '#6b1228')}</div>`;
 
   function updateLivePreview() {
     const c = store.state.custom;
@@ -76,49 +85,97 @@ export function renderCreateStudioPage(container, queryParams = {}) {
           </div>
         </div>
 
-        <!-- Permission, Payment Activation & Admin-Only Edit Banner -->
+        <!-- Permission, ₹499 QR Checkout, 1-Time Customer Edit & 500-View Recharge Flow -->
         ${!currentUser ? `
           <div class="studio-panel" style="margin-bottom:1.15rem;border-color:var(--mp-primary);background:var(--mp-primary-soft);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem;">
-            <div style="font-size:0.9rem;font-weight:700;">
-              🔐 ${lang === 'en'
-                ? 'Login required to submit payment, get Admin approval, and share on WhatsApp.'
-                : 'पेमेंट सबमिट करण्यासाठी, Admin परवानगी मिळवण्यासाठी आणि WhatsApp वर शेअर करण्यासाठी लॉगिन आवश्यक आहे.'}
+            <div>
+              <div style="font-size:0.95rem;font-weight:800;color:var(--mp-primary);">
+                🔐 ${lang === 'en'
+                  ? `Free Samples Only — ₹${cfg.templatePrice} / Template Required to Customize & Publish`
+                  : `मोफत नमुना पहा • टेम्पलेट वापरण्यासाठी लॉगिन व ₹${cfg.templatePrice} QR पेमेंट आवश्यक`}
+              </div>
+              <div class="text-muted" style="font-size:0.82rem;margin-top:0.2rem;">
+                ${lang === 'en'
+                  ? `After payment verification, you get 1-time full edit + ${cfg.viewsPerPack} guest link opens.`
+                  : `पेमेंट मिळाल्यावर तुम्हाला १ वेळा पूर्ण एडिट व ${cfg.viewsPerPack} ग्राहकांसाठी लिंक सुरू होईल; त्यानंतर सर्व अधिकार Admin कडे राहतील.`}
+              </div>
             </div>
             <a href="#/login?next=/create" class="btn btn-primary btn-sm">${lang === 'en' ? 'Login / Register' : 'लॉगिन / नोंदणी करा'}</a>
           </div>
-        ` : !canShareWa ? `
-          <div class="studio-panel" style="margin-bottom:1.15rem;border-color:var(--mp-gold);background:var(--mp-gold-soft);">
-            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.85rem;">
+        ` : (!isAdmin && (!myOrder || !myOrder.paymentReceived)) ? `
+          <div class="studio-panel" style="margin-bottom:1.15rem;border:2px solid var(--mp-gold);background:var(--mp-gold-soft);">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.25rem;align-items:center;">
               <div>
-                <div style="font-weight:800;font-size:0.95rem;color:var(--mp-primary);">
-                  ⏳ ${myOrder
-                    ? (lang === 'en' ? `Order ${myOrder.id}: Waiting for Payment Verification & Admin Permission` : `ऑर्डर ${myOrder.id}: Admin कडून पेमेंट पडताळणी व परवानगी प्रलंबित`)
-                    : (lang === 'en' ? 'Submit Payment (₹499) to Activate Patrika & WhatsApp Share' : 'पत्रिका सुरू करण्यासाठी व WhatsApp शेअर परवानगीसाठी पेमेंट तपशील सबमिट करा (₹४९९)')}
+                <span class="badge badge-primary" style="margin-bottom:0.45rem;">💳 ₹${cfg.templatePrice} ${lang === 'en' ? 'Per Template' : 'प्रति टेम्पलेट'} • ${cfg.viewsPerPack} ${lang === 'en' ? 'Views' : 'व्ह्यूज'}</span>
+                <div style="font-weight:800;font-size:1.02rem;color:var(--mp-primary);">
+                  ${myOrder
+                    ? (lang === 'en' ? `Order ${myOrder.id}: Awaiting Admin Payment Verification` : `ऑर्डर ${myOrder.id}: QR पेमेंट पडताळणी प्रलंबित`)
+                    : (lang === 'en' ? `Pay ₹${cfg.templatePrice} on QR to Unlock 1-Time Template Edit` : `हे टेम्पलेट वापरण्यासाठी आधी QR वर ₹${cfg.templatePrice} पेमेंट करा`)}
                 </div>
-                <div class="text-muted" style="font-size:0.82rem;margin-top:0.2rem;">
+                <p class="text-muted" style="font-size:0.84rem;line-height:1.6;margin:0.45rem 0 0.75rem;">
                   ${lang === 'en'
-                    ? 'Without Admin approval, WhatsApp link sharing stays locked. Once payment is received, Admin unlocks your patrika & holds edit access.'
-                    : 'Admin परवानगीशिवाय WhatsApp लिंक शेअर होणार नाही. पेमेंट मिळाल्यावर या टेम्पलेटसाठी पत्रिका उघडेल आणि एडिट अधिकार Admin कडे राहतील.'}
-                </div>
+                    ? `1. Scan the QR or pay ₹${cfg.templatePrice} to <strong>${cfg.merchantUpiId}</strong>.<br>2. Enter UTR/Ref below & submit.<br>3. Once Admin confirms receipt, editing unlocks <strong>once</strong> (${cfg.viewsPerPack} guest views included). Afterward Admin holds all edit rights.`
+                    : `१. बाजूचा QR स्कॅन करून <strong>${cfg.merchantUpiId}</strong> वर ₹${cfg.templatePrice} भरा.<br>२. खालील बॉक्समध्ये UPI / UTR नंबर टाकून सबमिट करा.<br>३. Admin ला पेमेंट मिळताच तुम्हाला हे टेम्पलेट <strong>फक्त १ वेळा एडिट</strong> करता येईल (${cfg.viewsPerPack} ग्राहक व्ह्यूजसह), त्यानंतर सर्व अधिकार Admin कडे राहतील.`}
+                </p>
+                <form id="studio-submit-payment-form" style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
+                  <input type="text" id="studio-utr-input" class="form-input" style="width:210px;background:#fff;" required value="${myOrder?.utrNumber || ''}" placeholder="${lang === 'en' ? 'Enter UPI / UTR Ref No.' : 'UPI / UTR नंबर टाका'}" />
+                  <button type="submit" class="btn btn-primary btn-sm">
+                    💳 ${myOrder ? (lang === 'en' ? 'Update UTR' : 'पेमेंट अपडेट करा') : (lang === 'en' ? `Submit ₹${cfg.templatePrice} Payment` : `₹${cfg.templatePrice} पेमेंट सबमिट करा`)}
+                  </button>
+                </form>
               </div>
-              <form id="studio-submit-payment-form" style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
-                <input type="text" id="studio-utr-input" class="form-input" style="width:190px;" required value="${myOrder?.utrNumber || ''}" placeholder="${lang === 'en' ? 'Enter UPI / UTR Ref No.' : 'UPI / UTR नंबर टाका'}" />
-                <button type="submit" class="btn btn-primary btn-sm">
-                  💳 ${myOrder ? (lang === 'en' ? 'Update Payment Ref' : 'पेमेंट अपडेट करा') : (lang === 'en' ? 'Submit Payment' : 'पेमेंट सबमिट करा')}
-                </button>
-              </form>
+              <div style="text-align:center;background:#fff;padding:0.9rem;border-radius:12px;border:1px solid var(--mp-border);max-width:220px;margin:0 auto;">
+                ${qrHtml}
+                <div style="font-size:0.78rem;font-weight:700;color:var(--mp-primary);margin-top:0.45rem;">${cfg.merchantName}</div>
+                <div style="font-size:0.74rem;color:var(--mp-text-muted);margin:0.15rem 0 0.45rem;">${cfg.merchantUpiId}</div>
+                <button type="button" id="studio-copy-merchant-upi" class="btn btn-outline btn-sm" style="width:100%;">📋 ${lang === 'en' ? 'Copy UPI ID' : 'UPI आयडी कॉपी करा'}</button>
+              </div>
             </div>
+          </div>
+        ` : editRemaining ? `
+          <div class="studio-panel" style="margin-bottom:1.15rem;border:2px solid #15803d;background:rgba(22,163,74,0.08);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.85rem;">
+            <div>
+              <div style="font-weight:800;font-size:0.98rem;color:#166534;">
+                ✅ ${lang === 'en'
+                  ? 'Payment Verified! 1-Time Edit Unlocked (Save Once to Publish)'
+                  : '₹४९९ पेमेंट मंजूर! आता तुमचे टेम्पलेट १ वेळा एडिट करा (नंतर सर्व अधिकार Admin कडे राहतील)'}
+              </div>
+              <div class="text-muted" style="font-size:0.82rem;margin-top:0.2rem;">
+                ${lang === 'en'
+                  ? `Fill all bride/groom, parent, venue, photo & QR details carefully, then click "Save Final 1-Time Edit". Quota: ${viewUsed}/${viewMax} views.`
+                  : `कृपया नावे, तारीख, स्थळ, फोटो व QR काळजीपूर्वक भरा आणि "माझी अंतिम पत्रिका सेव्ह व लॉक करा" बटण दाबा. व्ह्यूज मर्यादा: ${viewUsed}/${viewMax}.`}
+              </div>
+            </div>
+            <button type="button" id="studio-save-onetime-top" class="btn btn-primary btn-sm" style="background:#15803d;">
+              ✅ ${lang === 'en' ? 'Save Final 1-Time Edit' : 'अंतिम सेव्ह व लॉक करा (१ वेळा)'}
+            </button>
           </div>
         ` : ''}
 
-        ${!canEdit ? `
-          <div class="studio-panel" style="margin-bottom:1.15rem;border-color:var(--mp-primary);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem;">
-            <div style="font-size:0.9rem;font-weight:700;color:var(--mp-primary);">
-              🔒 ${lang === 'en'
-                ? 'Edit access is managed exclusively by the Admin Panel after submission. Contact Admin for any changes.'
-                : 'या पत्रिकेचे एडिट अधिकार फक्त Admin Panel कडे आहेत. कोणताही बदल हवा असल्यास Admin शी संपर्क साधा.'}
+        ${!isAdmin && myOrder && myOrder.paymentReceived && !canEdit ? `
+          <div class="studio-panel" style="margin-bottom:1.15rem;border-color:${limitHit ? '#dc2626' : 'var(--mp-primary)'};">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;align-items:center;">
+              <div>
+                <div style="font-size:0.94rem;font-weight:800;color:${limitHit ? '#b91c1c' : 'var(--mp-primary)'};">
+                  ${limitHit
+                    ? (lang === 'en' ? `🔋 ${viewMax}-View Limit Reached — Recharge Needed to Re-open Link` : `🔋 ${viewMax} ग्राहकांची व्ह्यूज मर्यादा पूर्ण झाली — लिंक पुन्हा सुरू करण्यासाठी रिचार्ज करा`)
+                    : (lang === 'en' ? '🔒 1-Time Edit Completed — All Edit Rights Belong to Admin' : '🔒 तुमचे १-वेळचे एडिट पूर्ण झाले आहे — यापुढे सर्व अधिकार Admin कडे आहेत')}
+                </div>
+                <div class="text-muted" style="font-size:0.82rem;margin:0.3rem 0 0.7rem;">
+                  ${lang === 'en'
+                    ? `Link Opens Used: <strong>${viewUsed} / ${viewMax}</strong> guests. ${myOrder.rechargePending ? `⏳ Recharge request (UTR: ${myOrder.rechargeUtr}) pending Admin approval.` : `Need more than ${viewMax} opens? Scan the QR to recharge ₹${cfg.rechargePrice} for +${cfg.viewsPerPack} more views.`}`
+                    : `वापरलेले ग्राहक व्ह्यूज: <strong>${viewUsed} / ${viewMax}</strong>. ${myOrder.rechargePending ? `⏳ तुमची रिचार्ज विनंती (UTR: ${myOrder.rechargeUtr}) Admin मंजुरीच्या प्रतीक्षेत आहे.` : `${viewMax} नंतर पुढेही लिंक सुरू ठेवण्यासाठी बाजूचा QR स्कॅन करून ₹${cfg.rechargePrice} रिचार्ज (+${cfg.viewsPerPack} व्ह्यूज) करा.`}`}
+                </div>
+                <form id="studio-recharge-form" style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
+                  <input type="text" id="studio-recharge-utr" class="form-input" style="width:190px;" required placeholder="${lang === 'en' ? `Recharge UTR (₹${cfg.rechargePrice})` : `रिचार्ज UTR (₹${cfg.rechargePrice})`}" />
+                  <button type="submit" class="btn btn-primary btn-sm">🔋 ${lang === 'en' ? `Submit ₹${cfg.rechargePrice} Recharge` : `₹${cfg.rechargePrice} रिचार्ज सबमिट करा`}</button>
+                </form>
+              </div>
+              <div style="text-align:center;background:var(--mp-bg-100);padding:0.75rem;border-radius:10px;border:1px solid var(--mp-border);max-width:190px;margin:0 auto;">
+                ${qrHtml}
+                <div style="font-size:0.72rem;color:var(--mp-text-muted);margin-top:0.35rem;">${cfg.merchantUpiId} • ₹${cfg.rechargePrice}</div>
+              </div>
             </div>
-            <span class="badge badge-gold">Admin Edit Only</span>
           </div>
         ` : ''}
 
@@ -386,7 +443,13 @@ export function renderCreateStudioPage(container, queryParams = {}) {
             </div>
 
             <div style="margin-top:1.25rem;display:flex;flex-wrap:wrap;gap:0.75rem;">
-              <a href="#/${initialSlug}" data-open-custom class="btn btn-primary">✨ ${lang === 'en' ? 'Launch My Patrika' : 'माझी मंगलपत्रिका पहा'}</a>
+              ${editRemaining ? `
+                <button type="button" id="studio-save-onetime-bottom" class="btn btn-primary" style="background:#15803d;">
+                  ✅ ${lang === 'en' ? 'Save Final 1-Time Edit & Lock' : 'माझी अंतिम पत्रिका सेव्ह व लॉक करा (१ वेळा)'}
+                </button>
+              ` : `
+                <a href="#/${initialSlug}" data-open-custom class="btn btn-primary">✨ ${lang === 'en' ? 'Launch My Patrika' : 'माझी मंगलपत्रिका पहा'}</a>
+              `}
               <button type="button" id="studio-load-sample" class="btn btn-outline btn-sm">↺ ${lang === 'en' ? 'Load Template Sample Text' : 'टेम्पलेट नमुना मजकूर भरा'}</button>
             </div>
           </div>
@@ -586,6 +649,12 @@ export function renderCreateStudioPage(container, queryParams = {}) {
     renderCreateStudioPage(container);
   });
 
+  // Copy Merchant UPI ID
+  container.querySelector('#studio-copy-merchant-upi')?.addEventListener('click', () => {
+    navigator.clipboard?.writeText(cfg.merchantUpiId);
+    showToast(lang === 'en' ? `UPI Copied: ${cfg.merchantUpiId}` : `Merchant UPI कॉपी झाला: ${cfg.merchantUpiId}`);
+  });
+
   // Payment Submission for Admin Approval
   container.querySelector('#studio-submit-payment-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -593,8 +662,36 @@ export function renderCreateStudioPage(container, queryParams = {}) {
     const ord = authOrders.submitOrderForApproval(store.state.custom, utr);
     if (ord) {
       showToast(lang === 'en'
-        ? `Payment Ref submitted (${ord.id}). Waiting for Admin approval.`
-        : `पेमेंट तपशील सबमिट झाले (${ord.id}). Admin परवानगीची प्रतीक्षा आहे.`);
+        ? `₹${cfg.templatePrice} Payment Ref submitted (${ord.id}). Waiting for Admin approval.`
+        : `₹${cfg.templatePrice} पेमेंट तपशील सबमिट झाले (${ord.id}). Admin ला पेमेंट मिळाल्यावर १ वेळा एडिट सुरू होईल.`);
+      renderCreateStudioPage(container, queryParams);
+    }
+  });
+
+  // Customer 1-Time Final Save & Lock to Admin
+  const handleOneTimeSave = () => {
+    const res = authOrders.customerSaveOneTimeEdit(store.state.custom);
+    if (res.ok) {
+      showToast(lang === 'en'
+        ? 'Patrika saved & locked! Future edit rights now belong to Admin.'
+        : 'पत्रिका सेव्ह झाली! यापुढे सर्व एडिट अधिकार Admin कडे राहतील.');
+      renderCreateStudioPage(container, queryParams);
+    } else {
+      showToast(lang === 'en' ? 'Edit limit reached or payment pending.' : 'एडिट मर्यादा पूर्ण झाली आहे किंवा पेमेंट प्रलंबित आहे.');
+    }
+  };
+  container.querySelector('#studio-save-onetime-top')?.addEventListener('click', handleOneTimeSave);
+  container.querySelector('#studio-save-onetime-bottom')?.addEventListener('click', handleOneTimeSave);
+
+  // Customer Recharge Request after 500 views
+  container.querySelector('#studio-recharge-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const rUtr = container.querySelector('#studio-recharge-utr')?.value || '';
+    const ord = authOrders.submitRechargeRequest(myOrder?.id, rUtr);
+    if (ord) {
+      showToast(lang === 'en'
+        ? `Recharge UTR (${rUtr}) submitted! Admin will add +${cfg.viewsPerPack} views.`
+        : `रिचार्ज UTR (${rUtr}) सबमिट झाला! Admin कडून +${cfg.viewsPerPack} व्ह्यूज जोडले जातील.`);
       renderCreateStudioPage(container, queryParams);
     }
   });

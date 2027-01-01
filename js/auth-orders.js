@@ -1,8 +1,17 @@
-// Authentication, Payment Approval, WhatsApp Permission & Admin-Only Edit Control Store
+// Authentication, ₹499 QR Payment Approval, 1-Time Customer Edit, 500-View Limit & Recharge Store
 // Note: Persisted in browser localStorage for standalone static GitHub Pages operation.
 import { store } from './store.js';
 
 const AUTH_KEY = 'mangalpatrika_auth_orders_v1';
+
+const DEFAULT_SETTINGS = {
+  templatePrice: 499,
+  viewsPerPack: 500,
+  rechargePrice: 199,
+  merchantName: 'मंगलपत्रिका (MangalPatrika)',
+  merchantUpiId: 'mangalpatrika@upi',
+  merchantQrImage: ''
+};
 
 const DEFAULT_USERS = [
   {
@@ -36,11 +45,32 @@ function createDefaultOrders() {
       paymentReceived: false,
       whatsappAllowed: false,
       adminOnlyEdit: true,
+      editUsedCount: 0,
+      maxCustomerEdits: 1,
+      viewCount: 0,
+      maxViews: 500,
+      rechargePending: false,
+      rechargeUtr: '',
+      rechargeCount: 0,
       status: 'pending_payment', // 'pending_payment' | 'active' | 'locked'
       createdAt: new Date().toISOString(),
       data: { ...store.state.custom }
     }
   ];
+}
+
+function normalizeOrder(ord) {
+  return {
+    ...ord,
+    amount: Number(ord.amount) || DEFAULT_SETTINGS.templatePrice,
+    editUsedCount: Number.isFinite(ord.editUsedCount) ? ord.editUsedCount : (ord.paymentReceived && ord.adminOnlyEdit ? 1 : 0),
+    maxCustomerEdits: Number.isFinite(ord.maxCustomerEdits) ? ord.maxCustomerEdits : 1,
+    viewCount: Number.isFinite(ord.viewCount) ? ord.viewCount : 0,
+    maxViews: Number.isFinite(ord.maxViews) && ord.maxViews > 0 ? ord.maxViews : DEFAULT_SETTINGS.viewsPerPack,
+    rechargePending: Boolean(ord.rechargePending),
+    rechargeUtr: ord.rechargeUtr || '',
+    rechargeCount: Number(ord.rechargeCount) || 0
+  };
 }
 
 function loadAuthState() {
@@ -51,14 +81,18 @@ function loadAuthState() {
       return {
         currentUser: parsed.currentUser || null,
         users: Array.isArray(parsed.users) && parsed.users.length ? parsed.users : DEFAULT_USERS,
-        orders: Array.isArray(parsed.orders) ? parsed.orders : createDefaultOrders()
+        orders: Array.isArray(parsed.orders) ? parsed.orders.map(normalizeOrder) : createDefaultOrders(),
+        settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) },
+        shareViews: parsed.shareViews && typeof parsed.shareViews === 'object' ? parsed.shareViews : {}
       };
     }
   } catch {}
   return {
     currentUser: null,
     users: DEFAULT_USERS,
-    orders: createDefaultOrders()
+    orders: createDefaultOrders(),
+    settings: { ...DEFAULT_SETTINGS },
+    shareViews: {}
   };
 }
 
@@ -71,6 +105,24 @@ class AuthOrdersStore {
     try {
       localStorage.setItem(AUTH_KEY, JSON.stringify(this.state));
     } catch {}
+  }
+
+  getSettings() {
+    return { ...DEFAULT_SETTINGS, ...(this.state.settings || {}) };
+  }
+
+  adminUpdateSettings(partial) {
+    if (!this.isAdmin()) return false;
+    const cur = this.getSettings();
+    this.state.settings = {
+      ...cur,
+      ...partial,
+      templatePrice: Math.max(1, Number(partial.templatePrice ?? cur.templatePrice) || 499),
+      viewsPerPack: Math.max(1, Number(partial.viewsPerPack ?? cur.viewsPerPack) || 500),
+      rechargePrice: Math.max(1, Number(partial.rechargePrice ?? cur.rechargePrice) || 199)
+    };
+    this.save();
+    return true;
   }
 
   getCurrentUser() {
@@ -137,15 +189,18 @@ class AuthOrdersStore {
     return this.state.orders.find((o) => o.ownerEmail.toLowerCase() === u.email.toLowerCase()) || null;
   }
 
-  // Submit Patrika & UTR for Admin Payment Verification
+  // Step 1: Customer pays ₹499 on Merchant QR and submits UTR BEFORE unlocking 1-time edit
   submitOrderForApproval(customData, utrNumber = '') {
     const u = this.state.currentUser;
     if (!u) return null;
+    const cfg = this.getSettings();
 
     const existing = this.getMyLatestOrder();
-    if (existing && existing.status === 'pending_payment') {
+    if (existing && existing.status === 'pending_payment' && !existing.paymentReceived) {
       existing.utrNumber = utrNumber.trim() || existing.utrNumber;
       existing.templateSlug = customData.templateSlug;
+      existing.amount = cfg.templatePrice;
+      existing.maxViews = cfg.viewsPerPack;
       existing.data = { ...customData };
       this.save();
       return existing;
@@ -158,10 +213,17 @@ class AuthOrdersStore {
       ownerPhone: u.phone || '',
       templateSlug: customData.templateSlug,
       utrNumber: utrNumber.trim() || 'PENDING-UTR',
-      amount: 499,
+      amount: cfg.templatePrice,
       paymentReceived: false,
       whatsappAllowed: false,
-      adminOnlyEdit: true, // Edit access stays with Admin Panel
+      adminOnlyEdit: true,
+      editUsedCount: 0,
+      maxCustomerEdits: 1,
+      viewCount: 0,
+      maxViews: cfg.viewsPerPack,
+      rechargePending: false,
+      rechargeUtr: '',
+      rechargeCount: 0,
       status: 'pending_payment',
       createdAt: new Date().toISOString(),
       data: { ...customData }
@@ -171,14 +233,82 @@ class AuthOrdersStore {
     return order;
   }
 
-  // Admin Actions
+  // Step 2: Admin verifies ₹499 payment -> unlocks 1-time customer edit + live invitation
   adminApprovePayment(orderId) {
     if (!this.isAdmin()) return false;
     const ord = this.getOrderById(orderId);
     if (!ord) return false;
+    const cfg = this.getSettings();
     ord.paymentReceived = true;
     ord.whatsappAllowed = true;
     ord.status = 'active';
+    ord.maxViews = ord.maxViews || cfg.viewsPerPack;
+    ord.maxCustomerEdits = ord.maxCustomerEdits || 1;
+    ord.editUsedCount = ord.editUsedCount || 0;
+    // Allow 1-time customer edit if not yet used; afterward lock to Admin!
+    ord.adminOnlyEdit = ord.editUsedCount >= ord.maxCustomerEdits;
+    this.save();
+    return true;
+  }
+
+  // Step 3: Paid Customer uses their 1-time edit, saves patrika, and edit access locks permanently to Admin
+  customerSaveOneTimeEdit(customData) {
+    if (this.isAdmin()) return { ok: true };
+    const ord = this.getMyLatestOrder();
+    if (!ord || !ord.paymentReceived || ord.status !== 'active') {
+      return { ok: false, reason: 'unpaid' };
+    }
+    if (ord.adminOnlyEdit || (ord.editUsedCount || 0) >= (ord.maxCustomerEdits || 1)) {
+      return { ok: false, reason: 'edit_used' };
+    }
+    ord.templateSlug = customData.templateSlug;
+    ord.data = { ...customData };
+    ord.editUsedCount = (ord.editUsedCount || 0) + 1;
+    ord.adminOnlyEdit = true;
+    this.save();
+    return { ok: true, order: ord };
+  }
+
+  // Recharge Request (submitted by buyer after 500 views or proactively)
+  submitRechargeRequest(orderId, utrNumber = '') {
+    const ord = orderId ? this.getOrderById(orderId) : this.getMyLatestOrder();
+    if (!ord || !utrNumber.trim()) return null;
+    ord.rechargePending = true;
+    ord.rechargeUtr = utrNumber.trim();
+    this.save();
+    return ord;
+  }
+
+  // Admin Grants +500 Views Recharge (or approves pending recharge request)
+  adminApproveRecharge(orderId, extraViews = null) {
+    if (!this.isAdmin()) return false;
+    const ord = this.getOrderById(orderId);
+    if (!ord) return false;
+    const add = Number(extraViews) || this.getSettings().viewsPerPack;
+    ord.maxViews = (ord.maxViews || this.getSettings().viewsPerPack) + add;
+    ord.rechargePending = false;
+    ord.rechargeCount = (ord.rechargeCount || 0) + 1;
+    this.save();
+    return true;
+  }
+
+  // Admin can adjust/test view count (e.g. test 500 limit -> 501st block)
+  adminSetViewCount(orderId, newCount) {
+    if (!this.isAdmin()) return false;
+    const ord = this.getOrderById(orderId);
+    if (!ord) return false;
+    ord.viewCount = Math.max(0, Number(newCount) || 0);
+    this.save();
+    return true;
+  }
+
+  // Admin can optionally allow 1 more edit if customer made a typo
+  adminAllowExtraEdit(orderId) {
+    if (!this.isAdmin()) return false;
+    const ord = this.getOrderById(orderId);
+    if (!ord) return false;
+    ord.maxCustomerEdits = (ord.editUsedCount || 0) + 1;
+    ord.adminOnlyEdit = false;
     this.save();
     return true;
   }
@@ -219,6 +349,38 @@ class AuthOrdersStore {
     return true;
   }
 
+  // 500-View Quota Enforcement on Invitation Link Opens
+  checkAndRecordOpen(orderId, shareKey = '') {
+    const cfg = this.getSettings();
+    const ord = orderId ? this.getOrderById(orderId) : null;
+    if (this.isAdmin()) {
+      const cur = ord ? (ord.viewCount || 0) : (this.state.shareViews[shareKey] || 0);
+      const max = ord ? (ord.maxViews || cfg.viewsPerPack) : cfg.viewsPerPack;
+      return { allowed: true, viewCount: cur, maxViews: max, isAdminView: true };
+    }
+    if (ord) {
+      const max = ord.maxViews || cfg.viewsPerPack;
+      const cur = ord.viewCount || 0;
+      if (cur >= max) {
+        return { allowed: false, reason: 'limit_reached', viewCount: cur, maxViews: max, orderId: ord.id };
+      }
+      ord.viewCount = cur + 1;
+      this.save();
+      return { allowed: true, viewCount: ord.viewCount, maxViews: max, orderId: ord.id };
+    }
+    if (shareKey) {
+      const max = cfg.viewsPerPack;
+      const cur = this.state.shareViews[shareKey] || 0;
+      if (cur >= max) {
+        return { allowed: false, reason: 'limit_reached', viewCount: cur, maxViews: max, orderId: '' };
+      }
+      this.state.shareViews[shareKey] = cur + 1;
+      this.save();
+      return { allowed: true, viewCount: this.state.shareViews[shareKey], maxViews: max, orderId: '' };
+    }
+    return { allowed: true, viewCount: 1, maxViews: cfg.viewsPerPack, orderId: '' };
+  }
+
   // Permission Checks
   canShareWhatsApp() {
     if (this.isAdmin()) return true;
@@ -229,9 +391,8 @@ class AuthOrdersStore {
   canCustomerEdit() {
     if (this.isAdmin()) return true;
     const ord = this.getMyLatestOrder();
-    // Once submitted/paid, edit access belongs to Admin Panel!
-    if (ord && ord.adminOnlyEdit) return false;
-    return true;
+    if (!ord || !ord.paymentReceived || ord.status !== 'active') return false;
+    return !ord.adminOnlyEdit && (ord.editUsedCount || 0) < (ord.maxCustomerEdits || 1);
   }
 }
 

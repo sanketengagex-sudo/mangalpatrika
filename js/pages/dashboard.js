@@ -161,52 +161,52 @@ export function renderPricingPage(container) {
         <div class="section-head">
           <span class="badge badge-gold" style="margin-bottom:0.6rem;">💎 Simple Indian Pricing</span>
           <h1 class="section-title">
-            ${lang === 'en' ? 'Create Free, Pay Only When You ' : 'मोफत तयार करा, आवडल्यावरच '}
-            <span class="script-accent">${lang === 'en' ? 'Love It' : 'निर्णय घ्या'}</span>
+            ${lang === 'en' ? 'Free Sample Preview, Pay ₹499 to ' : 'मोफत नमुना पहा, ₹४९९ मध्ये '}
+            <span class="script-accent">${lang === 'en' ? 'Activate' : 'पत्रिका सुरू करा'}</span>
           </h1>
           <p class="section-sub">
             ${lang === 'en'
-              ? 'No monthly subscriptions. One-time affordable pricing for lifelong wedding memories.'
-              : 'कोणतेही मासिक शुल्क नाही — एकदाच परवडणारी किंमत आणि आयुष्यभर आठवण!'}
+              ? 'View samples free. Pay via Merchant QR before 1-time customization & 500 guest opens.'
+              : 'डेमो मोफत पहा; स्वतःची पत्रिका बनवण्यापूर्वी QR वर ₹४९९ पेमेंट करा व ५०० व्ह्यूज मिळवा.'}
           </p>
         </div>
 
         <div class="steps-3col" style="max-width:980px;margin:0 auto;">
           <div class="step-card">
-            <span class="badge badge-soft" style="margin-bottom:0.75rem;">Free Trial</span>
-            <h3 style="margin:0 0 0.3rem;font-size:1.25rem;">${lang === 'en' ? '३-Day Free Preview' : 'मोफत ट्रायल'}</h3>
+            <span class="badge badge-soft" style="margin-bottom:0.75rem;">Sample Only</span>
+            <h3 style="margin:0 0 0.3rem;font-size:1.25rem;">${lang === 'en' ? 'Free Demo Preview' : 'मोफत नमुना (फक्त पाहण्यासाठी)'}</h3>
             <div style="font-size:2rem;font-weight:800;color:var(--mp-primary);margin-bottom:0.85rem;">₹0</div>
             <ul style="padding-left:1.1rem;margin:0 0 1.4rem;color:var(--mp-text-muted);font-size:0.9rem;display:grid;gap:0.45rem;">
-              <li>✓ ${lang === 'en' ? 'Try all 12 cultural templates' : 'सर्व १२ सांस्कृतिक टेम्पलेट्स मोफत वापरा'}</li>
-              <li>✓ ${lang === 'en' ? 'Zero-retype theme switching' : 'माहिती न बदलता डिझाइन बदलता येते'}</li>
-              <li>✓ ${lang === 'en' ? 'Up to 20 guest RSVPs' : '२० पाहुण्यांपर्यंत RSVP ट्रायल'}</li>
+              <li>✓ ${lang === 'en' ? 'Preview all 130 cultural templates live' : 'सर्व १३० सांस्कृतिक टेम्पलेट्स नमुना स्वरूपात पहा'}</li>
+              <li>✓ ${lang === 'en' ? 'Test Marathi/English & instrumental music' : 'मराठी/English व राग यमन संगीत ऐका'}</li>
+              <li>✕ ${lang === 'en' ? 'No custom editing or WhatsApp sharing' : 'स्वतःचे नाव एडिट व लिंक शेअर बंद'}</li>
             </ul>
-            <a href="#/create" class="btn btn-outline" style="width:100%;">${lang === 'en' ? 'Start Free' : 'मोफत सुरू करा'}</a>
+            <a href="#/templates" class="btn btn-outline" style="width:100%;">${lang === 'en' ? 'View Free Samples' : 'मोफत नमुने पहा'}</a>
           </div>
 
           <div class="step-card" style="border:2px solid var(--mp-primary);box-shadow:var(--mp-shadow-md);">
-            <span class="badge badge-primary" style="margin-bottom:0.75rem;">Most Popular • शाही पॅक</span>
-            <h3 style="margin:0 0 0.3rem;font-size:1.25rem;">${lang === 'en' ? 'Lifetime MangalPatrika' : 'कायमस्वरूपी शाही मंगलपत्रिका'}</h3>
-            <div style="font-size:2rem;font-weight:800;color:var(--mp-primary);margin-bottom:0.85rem;">₹499 <small style="font-size:0.8rem;font-weight:600;color:var(--mp-text-muted);">one-time</small></div>
+            <span class="badge badge-primary" style="margin-bottom:0.75rem;">Most Popular • प्रति टेम्पलेट</span>
+            <h3 style="margin:0 0 0.3rem;font-size:1.25rem;">${lang === 'en' ? 'Standard Patrika Pack' : 'संपूर्ण मंगलपत्रिका पॅक'}</h3>
+            <div style="font-size:2rem;font-weight:800;color:var(--mp-primary);margin-bottom:0.85rem;">₹499 <small style="font-size:0.8rem;font-weight:600;color:var(--mp-text-muted);">/ template</small></div>
             <ul style="padding-left:1.1rem;margin:0 0 1.4rem;color:var(--mp-text-muted);font-size:0.9rem;display:grid;gap:0.45rem;">
-              <li>✓ ${lang === 'en' ? 'Unlimited Guests & WhatsApp Personalized Links' : 'अमर्यादित पाहुणे व वैयक्तिक WhatsApp लिंक्स'}</li>
-              <li>✓ ${lang === 'en' ? 'Marathi + English Bilingual Switch' : 'मराठी + English द्विभाषिक सुविधा'}</li>
-              <li>✓ ${lang === 'en' ? 'UPI Aher QR Box + AI Guestbook' : 'UPI आहेर QR बॉक्स व AI शुभेच्छा वही'}</li>
-              <li>✓ ${lang === 'en' ? 'Lifetime Hosting (Never Expires)' : 'आयुष्यभर होस्टिंग (कधीही बंद न होणारी लिंक)'}</li>
+              <li>✓ ${lang === 'en' ? 'Pay first via Merchant QR -> Unlock 1-time edit' : 'आधी QR पेमेंट -> मग १ वेळा संपूर्ण एडिट'}</li>
+              <li>✓ ${lang === 'en' ? 'Up to 500 guest link opens included' : '५०० ग्राहकांपर्यंत लिंक ओपन मर्यादा'}</li>
+              <li>✓ ${lang === 'en' ? 'UPI आहेर QR Box + 9 Photos + Music' : 'UPI आहेर QR बॉक्स + ९ फोटो + संगीत'}</li>
+              <li>✓ ${lang === 'en' ? 'Future edits managed securely by Admin' : 'त्यानंतरचे सर्व बदल व नियंत्रण Admin कडे'}</li>
             </ul>
-            <a href="#/create" class="btn btn-primary" style="width:100%;">✨ ${lang === 'en' ? 'Create Your Patrika' : 'आताच तयार करा'}</a>
+            <a href="#/create" class="btn btn-primary" style="width:100%;">💳 ${lang === 'en' ? 'Buy Template (₹499)' : '₹४९९ मध्ये खरेदी करा'}</a>
           </div>
 
           <div class="step-card">
-            <span class="badge badge-gold" style="margin-bottom:0.75rem;">Print Shops & Planners</span>
-            <h3 style="margin:0 0 0.3rem;font-size:1.25rem;">${lang === 'en' ? 'Partner / Reseller Pack' : 'व्यावसायिक / प्रिंटर्स पॅक'}</h3>
-            <div style="font-size:2rem;font-weight:800;color:var(--mp-primary);margin-bottom:0.85rem;">₹199 <small style="font-size:0.8rem;font-weight:600;color:var(--mp-text-muted);">/ invite (10+)</small></div>
+            <span class="badge badge-gold" style="margin-bottom:0.75rem;">Views Recharge</span>
+            <h3 style="margin:0 0 0.3rem;font-size:1.25rem;">${lang === 'en' ? '+500 Guest Views Top-up' : 'अतिरिक्त ५०० व्ह्यूज रिचार्ज'}</h3>
+            <div style="font-size:2rem;font-weight:800;color:var(--mp-primary);margin-bottom:0.85rem;">₹199 <small style="font-size:0.8rem;font-weight:600;color:var(--mp-text-muted);">/ +500 opens</small></div>
             <ul style="padding-left:1.1rem;margin:0 0 1.4rem;color:var(--mp-text-muted);font-size:0.9rem;display:grid;gap:0.45rem;">
-              <li>✓ ${lang === 'en' ? 'White-label your studio branding' : 'तुमच्या प्रिंटिंग प्रेस / स्टुडिओचे नाव'}</li>
-              <li>✓ ${lang === 'en' ? 'Multi-client RSVP dashboard' : 'एकाच डॅशबोर्डवरून अनेक ग्राहकांची पत्रिका'}</li>
-              <li>✓ ${lang === 'en' ? 'Priority WhatsApp support' : 'प्राधान्य सहाय्य'}</li>
+              <li>✓ ${lang === 'en' ? 'Re-opens link after 500th visitor limit' : '५०० व्ह्यूज पूर्ण झाल्यावर ५०१+ साठी लिंक पुन्हा सुरू'}</li>
+              <li>✓ ${lang === 'en' ? 'Adds +500 fresh guest opens instantly' : 'तत्काळ +५०० अतिरिक्त व्ह्यूज जोडले जातात'}</li>
+              <li>✓ ${lang === 'en' ? 'QR payment & Admin top-up approval' : 'QR पेमेंट व Admin कडून रिचार्ज मंजुरी'}</li>
             </ul>
-            <a href="#/create" class="btn btn-royal" style="width:100%;">${lang === 'en' ? 'Try Studio Free' : 'स्टुडिओ तपासून पहा'}</a>
+            <a href="#/create" class="btn btn-royal" style="width:100%;">🔋 ${lang === 'en' ? 'Recharge Views' : 'व्ह्यूज रिचार्ज करा'}</a>
           </div>
         </div>
       </div>

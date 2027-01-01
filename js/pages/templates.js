@@ -109,7 +109,7 @@ export function renderTemplatesGalleryPage(container) {
             `).join('')}
           </div>
           <div style="margin-top:1.5rem;display:flex;flex-wrap:wrap;gap:0.85rem;justify-content:center;">
-            <a href="#/create" class="btn btn-primary">✨ ${lang === 'en' ? 'Create Your Patrika Free' : 'मोफत मंगलपत्रिका तयार करा'}</a>
+            <a href="#/create" class="btn btn-primary">✨ ${lang === 'en' ? 'Buy & Customize (₹499)' : '₹४९९ मध्ये पत्रिका तयार करा'}</a>
             <a href="#/pricing" class="btn btn-outline">${lang === 'en' ? 'View Pricing & Features' : 'किंमत व सुविधा पहा'}</a>
           </div>
         </div>
@@ -204,7 +204,7 @@ export function renderTemplateDetailPage(container, slug) {
 
             <div style="display:flex;flex-wrap:wrap;gap:0.85rem;margin-bottom:1.75rem;">
               <a href="#/create?template=${tpl.slug}" class="btn btn-primary btn-lg">
-                ✏️ ${lang === 'en' ? 'Customize This Template' : 'या डिझाइनमध्ये पत्रिका बनवा'}
+                💳 ${lang === 'en' ? 'Buy & Customize (₹499)' : 'हे टेम्पलेट ₹४९९ मध्ये खरेदी करा'}
               </a>
               <a href="#/demo/${tpl.slug}" class="btn btn-outline btn-lg">
                 👁️ ${lang === 'en' ? 'Open Interactive Demo' : 'लाइव्ह डेमो पहा'}

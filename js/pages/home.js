@@ -32,8 +32,8 @@ export function renderHomePage(container) {
       a: 'Absolutely! In the Guests & RSVP dashboard, add your guests and generate custom links (like ?guest=Deshmukh+Family) along with ready-to-send Marathi & English WhatsApp invitation messages.'
     },
     {
-      q: 'Do I need to pay before creating and testing my invitation?',
-      a: 'No! You can create, customize, preview all templates, and test every interactive feature completely free without even creating an account.'
+      q: 'Do I need to pay before customizing and sharing my invitation?',
+      a: 'You can browse and test all live demo samples free of charge. To customize and launch your own patrika link, scan the ₹499 Merchant QR first. Once Admin receives payment, you can edit once (with 500 guest opens included), and Admin handles future edits or 500-view recharges.'
     }
   ] : [
     {
@@ -50,7 +50,7 @@ export function renderHomePage(container) {
     },
     {
       q: 'पत्रिका तयार करण्यासाठी सुरुवातीला पैसे भरावे लागतात का?',
-      a: 'नाही! तुम्ही कोणतेही साइन-अप न करता मोफत पत्रिका बनवू शकता, सर्व टेम्पलेट्समध्ये तपासून पाहू शकता आणि आवडल्यानंतरच शेअर करू शकता.'
+      a: 'सर्व नमुने (डेमो) मोफत पाहता येतात. मात्र स्वतःच्या नावाची पत्रिका बनवून लिंक शेअर करण्यासाठी आधी QR वर ₹४९९ पेमेंट करावे लागते. पेमेंट मिळाल्यावर ग्राहकाला १ वेळा एडिट आणि ५०० व्ह्यूज मिळतात; त्यानंतर सर्व अधिकार Admin कडे राहतात आणि ५०० नंतर पुन्हा रिचार्ज करावा लागतो.'
     }
   ];
 
@@ -279,7 +279,7 @@ export function renderHomePage(container) {
             ${lang === 'en' ? 'Ready to Craft Your Royal MangalPatrika?' : 'आजच तुमची शाही डिजिटल मंगलपत्रिका तयार करा!'}
           </h2>
           <p style="max-width:560px;margin:0 auto 1.5rem;opacity:0.9;">
-            ${lang === 'en' ? 'Start customizing any template free — switch designs anytime and share with family in minutes.' : 'अवघ्या ५ मिनिटांत तुमची आवडती पत्रिका तयार करा आणि कुटुंबासोबत शेअर करा.'}
+            ${lang === 'en' ? 'View any template demo free, then pay ₹499 on QR for 1-time edit + 500 guest link opens.' : 'पसंतीचे टेम्पलेट नमुन्यात पहा, QR वर ₹४९९ पेमेंट करा आणि ५०० पाहुण्यांसाठी तुमची शाही पत्रिका सुरू करा.'}
           </p>
           <div style="display:flex;flex-wrap:wrap;gap:0.8rem;justify-content:center;">
             <a href="#/create" class="btn btn-lg" style="background:#fff8ea;color:#6b1228;">✨ ${t(lang, 'createNow')}</a>
