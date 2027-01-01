@@ -52,6 +52,9 @@ function createDefaultOrders() {
       rechargePending: false,
       rechargeUtr: '',
       rechargeCount: 0,
+      rechargeAmountTotal: 0,
+      paymentHistory: [],
+      paidAt: '',
       status: 'pending_payment', // 'pending_payment' | 'active' | 'locked'
       createdAt: new Date().toISOString(),
       data: { ...store.state.custom }
@@ -60,16 +63,52 @@ function createDefaultOrders() {
 }
 
 function normalizeOrder(ord) {
+  const amount = Number(ord.amount) || DEFAULT_SETTINGS.templatePrice;
+  const maxViews = Number.isFinite(ord.maxViews) && ord.maxViews > 0 ? ord.maxViews : DEFAULT_SETTINGS.viewsPerPack;
+  const rechargeCount = Number(ord.rechargeCount) || 0;
+  const paidAt = ord.paidAt || (ord.paymentReceived ? ord.createdAt : '');
+  let paymentHistory = Array.isArray(ord.paymentHistory) ? [...ord.paymentHistory] : [];
+
+  if (ord.paymentReceived && paymentHistory.length === 0) {
+    paymentHistory.push({
+      id: `tx-init-${ord.id}`,
+      type: 'purchase',
+      dateIso: paidAt || new Date().toISOString(),
+      amount,
+      viewsAdded: DEFAULT_SETTINGS.viewsPerPack,
+      utr: ord.utrNumber || 'VERIFIED',
+      templateSlug: ord.templateSlug
+    });
+    for (let i = 0; i < rechargeCount; i++) {
+      paymentHistory.push({
+        id: `tx-rch-${ord.id}-${i + 1}`,
+        type: 'recharge',
+        dateIso: paidAt || new Date().toISOString(),
+        amount: DEFAULT_SETTINGS.rechargePrice,
+        viewsAdded: DEFAULT_SETTINGS.viewsPerPack,
+        utr: 'RECHARGE',
+        templateSlug: ord.templateSlug
+      });
+    }
+  }
+
+  const rechargeAmountTotal = paymentHistory
+    .filter((tx) => tx.type === 'recharge')
+    .reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
+
   return {
     ...ord,
-    amount: Number(ord.amount) || DEFAULT_SETTINGS.templatePrice,
+    amount,
+    paidAt,
     editUsedCount: Number.isFinite(ord.editUsedCount) ? ord.editUsedCount : (ord.paymentReceived && ord.adminOnlyEdit ? 1 : 0),
     maxCustomerEdits: Number.isFinite(ord.maxCustomerEdits) ? ord.maxCustomerEdits : 1,
     viewCount: Number.isFinite(ord.viewCount) ? ord.viewCount : 0,
-    maxViews: Number.isFinite(ord.maxViews) && ord.maxViews > 0 ? ord.maxViews : DEFAULT_SETTINGS.viewsPerPack,
+    maxViews,
     rechargePending: Boolean(ord.rechargePending),
     rechargeUtr: ord.rechargeUtr || '',
-    rechargeCount: Number(ord.rechargeCount) || 0
+    rechargeCount,
+    rechargeAmountTotal,
+    paymentHistory
   };
 }
 
@@ -256,6 +295,9 @@ class AuthOrdersStore {
       rechargePending: false,
       rechargeUtr: '',
       rechargeCount: 0,
+      rechargeAmountTotal: 0,
+      paymentHistory: [],
+      paidAt: '',
       status: 'pending_payment',
       createdAt: new Date().toISOString(),
       data: { ...customData }
@@ -271,12 +313,26 @@ class AuthOrdersStore {
     const ord = this.getOrderById(orderId);
     if (!ord) return false;
     const cfg = this.getSettings();
+    const nowIso = new Date().toISOString();
     ord.paymentReceived = true;
     ord.whatsappAllowed = true;
     ord.status = 'active';
+    ord.paidAt = ord.paidAt || nowIso;
     ord.maxViews = ord.maxViews || cfg.viewsPerPack;
     ord.maxCustomerEdits = ord.maxCustomerEdits || 1;
     ord.editUsedCount = ord.editUsedCount || 0;
+    ord.paymentHistory = Array.isArray(ord.paymentHistory) ? ord.paymentHistory : [];
+    if (!ord.paymentHistory.some((tx) => tx.type === 'purchase')) {
+      ord.paymentHistory.push({
+        id: 'tx-' + Date.now(),
+        type: 'purchase',
+        dateIso: nowIso,
+        amount: Number(ord.amount) || cfg.templatePrice,
+        viewsAdded: ord.maxViews,
+        utr: ord.utrNumber || 'VERIFIED',
+        templateSlug: ord.templateSlug
+      });
+    }
     // Allow 1-time customer edit if not yet used; afterward lock to Admin!
     ord.adminOnlyEdit = ord.editUsedCount >= ord.maxCustomerEdits;
     this.save();
@@ -312,16 +368,124 @@ class AuthOrdersStore {
   }
 
   // Admin Grants +500 Views Recharge (or approves pending recharge request)
-  adminApproveRecharge(orderId, extraViews = null) {
+  adminApproveRecharge(orderId, extraViews = null, rechargeAmount = null) {
     if (!this.isAdmin()) return false;
     const ord = this.getOrderById(orderId);
     if (!ord) return false;
-    const add = Number(extraViews) || this.getSettings().viewsPerPack;
-    ord.maxViews = (ord.maxViews || this.getSettings().viewsPerPack) + add;
+    const cfg = this.getSettings();
+    const add = Number(extraViews) || cfg.viewsPerPack;
+    const amt = Number(rechargeAmount) || cfg.rechargePrice;
+    const nowIso = new Date().toISOString();
+    ord.maxViews = (ord.maxViews || cfg.viewsPerPack) + add;
     ord.rechargePending = false;
     ord.rechargeCount = (ord.rechargeCount || 0) + 1;
+    ord.rechargeAmountTotal = (ord.rechargeAmountTotal || 0) + amt;
+    ord.paymentHistory = Array.isArray(ord.paymentHistory) ? ord.paymentHistory : [];
+    ord.paymentHistory.push({
+      id: 'tx-' + Date.now(),
+      type: 'recharge',
+      dateIso: nowIso,
+      amount: amt,
+      viewsAdded: add,
+      utr: ord.rechargeUtr || 'ADMIN-RECHARGE',
+      templateSlug: ord.templateSlug
+    });
+    ord.rechargeUtr = '';
     this.save();
     return true;
+  }
+
+  // Admin Business Analytics: Date-wise Sales, Total Business, Customer Recharges & Remaining Views
+  getBusinessAnalytics() {
+    const orders = this.state.orders;
+    const dateMap = new Map();
+    const transactions = [];
+    let purchaseRevenue = 0;
+    let rechargeRevenue = 0;
+    let paidOrdersCount = 0;
+    let totalRechargeCount = 0;
+    let totalViewsUsed = 0;
+    let totalViewsGranted = 0;
+
+    const ensureDateRow = (dateKey) => {
+      if (!dateMap.has(dateKey)) {
+        dateMap.set(dateKey, {
+          dateKey,
+          purchaseCount: 0,
+          purchaseRevenue: 0,
+          rechargeCount: 0,
+          rechargeViews: 0,
+          rechargeRevenue: 0,
+          totalRevenue: 0
+        });
+      }
+      return dateMap.get(dateKey);
+    };
+
+    orders.forEach((ord) => {
+      if (ord.paymentReceived) {
+        paidOrdersCount += 1;
+        const used = Number(ord.viewCount) || 0;
+        const max = Number(ord.maxViews) || DEFAULT_SETTINGS.viewsPerPack;
+        totalViewsUsed += used;
+        totalViewsGranted += max;
+
+        const history = Array.isArray(ord.paymentHistory) ? ord.paymentHistory : [];
+        history.forEach((tx) => {
+          const amt = Number(tx.amount) || 0;
+          const views = Number(tx.viewsAdded) || 0;
+          const dt = new Date(tx.dateIso || ord.createdAt);
+          const dateKey = !isNaN(dt.getTime())
+            ? `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
+            : 'Unknown';
+          const row = ensureDateRow(dateKey);
+
+          if (tx.type === 'purchase') {
+            purchaseRevenue += amt;
+            row.purchaseCount += 1;
+            row.purchaseRevenue += amt;
+          } else {
+            rechargeRevenue += amt;
+            totalRechargeCount += 1;
+            row.rechargeCount += 1;
+            row.rechargeViews += views;
+            row.rechargeRevenue += amt;
+          }
+          row.totalRevenue += amt;
+
+          transactions.push({
+            id: tx.id,
+            orderId: ord.id,
+            customerName: ord.ownerName,
+            customerEmail: ord.ownerEmail,
+            customerPhone: ord.ownerPhone,
+            templateSlug: tx.templateSlug || ord.templateSlug,
+            type: tx.type,
+            dateIso: tx.dateIso || ord.createdAt,
+            dateKey,
+            amount: amt,
+            viewsAdded: views,
+            utr: tx.utr || '—'
+          });
+        });
+      }
+    });
+
+    const byDate = Array.from(dateMap.values()).sort((a, b) => b.dateKey.localeCompare(a.dateKey));
+    transactions.sort((a, b) => String(b.dateIso).localeCompare(String(a.dateIso)));
+
+    return {
+      totalRevenue: purchaseRevenue + rechargeRevenue,
+      purchaseRevenue,
+      rechargeRevenue,
+      paidOrdersCount,
+      totalRechargeCount,
+      totalViewsUsed,
+      totalViewsGranted,
+      totalViewsRemaining: Math.max(0, totalViewsGranted - totalViewsUsed),
+      byDate,
+      transactions
+    };
   }
 
   // Admin can adjust/test view count (e.g. test 500 limit -> 501st block)

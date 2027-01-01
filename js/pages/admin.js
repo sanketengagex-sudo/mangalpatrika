@@ -33,6 +33,17 @@ function compressAdminQrFile(file, maxDim = 520) {
   });
 }
 
+function formatAdminDate(val, lang = 'mr', withTime = false) {
+  if (!val || val === 'Unknown') return '—';
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(val) ? new Date(`${val}T12:00:00`) : new Date(val);
+  if (isNaN(d.getTime())) return String(val);
+  const locale = lang === 'en' ? 'en-IN' : 'mr-IN';
+  const opts = withTime
+    ? { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }
+    : { day: '2-digit', month: 'short', year: 'numeric' };
+  return d.toLocaleDateString(locale, opts);
+}
+
 export function renderAdminPanelPage(container) {
   const lang = store.state.lang;
 
@@ -61,6 +72,7 @@ export function renderAdminPanelPage(container) {
   const cfg = authOrders.getSettings();
   const orders = authOrders.getOrders();
   const users = authOrders.state.users;
+  const analytics = authOrders.getBusinessAnalytics();
   const pendingCount = orders.filter((o) => !o.paymentReceived || o.status === 'pending_payment').length;
   const rechargePendingCount = orders.filter((o) => o.rechargePending).length;
   const activeCount = orders.filter((o) => o.paymentReceived && o.status === 'active').length;
@@ -82,24 +94,182 @@ export function renderAdminPanelPage(container) {
           <a href="#/create" class="btn btn-primary">➕ ${lang === 'en' ? 'Create New Patrika' : 'नवीन पत्रिका तयार करा'}</a>
         </div>
 
-        <!-- Stats -->
-        <div class="stats-4grid">
-          <div class="stat-card">
-            <div class="stat-val text-primary">${orders.length}</div>
-            <div class="text-muted" style="font-size:0.82rem;font-weight:700;">${lang === 'en' ? 'Total Orders' : 'एकूण पत्रिका ऑर्डर्स'}</div>
+        <!-- Business KPI Stats -->
+        <div class="stats-4grid" style="margin-bottom:1.5rem;">
+          <div class="stat-card" style="border-color:var(--mp-gold);">
+            <div class="stat-val" style="color:var(--mp-emerald);">₹${analytics.totalRevenue.toLocaleString('en-IN')}</div>
+            <div class="text-muted" style="font-size:0.82rem;font-weight:700;">
+              ${lang === 'en' ? 'Total Business (Templates + Recharge)' : 'एकूण व्यवसाय (टेम्पलेट + रिचार्ज)'}
+            </div>
           </div>
           <div class="stat-card">
-            <div class="stat-val" style="color:var(--mp-gold);">${pendingCount}</div>
-            <div class="text-muted" style="font-size:0.82rem;font-weight:700;">${lang === 'en' ? 'Pending Payment' : 'पेमेंट प्रलंबित'}</div>
+            <div class="stat-val text-primary">${analytics.paidOrdersCount} <small style="font-size:0.9rem;">(₹${analytics.purchaseRevenue})</small></div>
+            <div class="text-muted" style="font-size:0.82rem;font-weight:700;">
+              ${lang === 'en' ? 'Paid Templates Sold' : 'विकलेली टेम्पलेट्स (खरेदी)'}
+            </div>
           </div>
           <div class="stat-card">
-            <div class="stat-val" style="color:var(--mp-emerald);">${activeCount}</div>
-            <div class="text-muted" style="font-size:0.82rem;font-weight:700;">${lang === 'en' ? 'Paid & Active' : 'पेड व सक्रिय'}</div>
+            <div class="stat-val" style="color:var(--mp-gold);">${analytics.totalRechargeCount} <small style="font-size:0.9rem;">(₹${analytics.rechargeRevenue})</small></div>
+            <div class="text-muted" style="font-size:0.82rem;font-weight:700;">
+              ${lang === 'en' ? 'Views Recharges Revenue' : 'व्ह्यूज रिचार्ज उत्पन्न'}
+            </div>
           </div>
           <div class="stat-card">
-            <div class="stat-val" style="color:${rechargePendingCount ? '#dc2626' : 'var(--mp-primary)'};">${rechargePendingCount}</div>
-            <div class="text-muted" style="font-size:0.82rem;font-weight:700;">${lang === 'en' ? 'Recharge Requests' : 'रिचार्ज विनंत्या'}</div>
+            <div class="stat-val">${analytics.totalViewsUsed} <small style="font-size:0.9rem;color:var(--mp-emerald);">/ ${analytics.totalViewsRemaining} ${lang === 'en' ? 'left' : 'शिल्लक'}</small></div>
+            <div class="text-muted" style="font-size:0.82rem;font-weight:700;">
+              ${lang === 'en' ? `Link Clicks Used · Pending: ${pendingCount}/${rechargePendingCount}` : `वापरलेले / शिल्लक क्लिक्स • प्रलंबित: ${pendingCount}/${rechargePendingCount}`}
+            </div>
           </div>
+        </div>
+
+        <!-- Date-Wise Sales & Business Summary -->
+        <div class="studio-panel" style="margin-bottom:1.5rem;">
+          <h3 style="margin:0 0 0.85rem;font-size:1.08rem;color:var(--mp-primary);">
+            📅 ${lang === 'en' ? 'Date-Wise Template Purchases & Daily Business' : 'तारीखानुसार टेम्पलेट विक्री व एकूण व्यवसाय अहवाल'}
+          </h3>
+          ${analytics.byDate.length === 0 ? `
+            <p class="text-muted" style="font-size:0.88rem;margin:0;">
+              ${lang === 'en' ? 'No verified paid purchases recorded yet. Approve a payment below to view daily analytics.' : 'अद्याप कोणतेही पेमेंट मंजूर झालेले नाही. खालील ऑर्डर मंजूर करताच तारीखानुसार व्यवसाय दिसेल.'}
+            </p>
+          ` : `
+            <div style="overflow-x:auto;">
+              <table style="width:100%;border-collapse:collapse;font-size:0.86rem;text-align:left;">
+                <thead>
+                  <tr style="border-bottom:2px solid var(--mp-border);color:var(--mp-primary);">
+                    <th style="padding:0.55rem 0.6rem;">${lang === 'en' ? 'Date' : 'तारीख'}</th>
+                    <th style="padding:0.55rem 0.6rem;">${lang === 'en' ? 'Templates Sold' : 'टेम्पलेट खरेदी'}</th>
+                    <th style="padding:0.55rem 0.6rem;">${lang === 'en' ? 'Template Sales (₹)' : 'टेम्पलेट रक्कम'}</th>
+                    <th style="padding:0.55rem 0.6rem;">${lang === 'en' ? 'Recharges (+Views)' : 'रिचार्ज (+व्ह्यूज)'}</th>
+                    <th style="padding:0.55rem 0.6rem;">${lang === 'en' ? 'Recharge Amt (₹)' : 'रिचार्ज रक्कम'}</th>
+                    <th style="padding:0.55rem 0.6rem;">${lang === 'en' ? 'Daily Total (₹)' : 'दिवसाचा एकूण व्यवसाय'}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${analytics.byDate.map((row) => `
+                    <tr style="border-bottom:1px solid var(--mp-border);">
+                      <td style="padding:0.55rem 0.6rem;font-weight:700;">${formatAdminDate(row.dateKey, lang)} <small class="text-muted">(${row.dateKey})</small></td>
+                      <td style="padding:0.55rem 0.6rem;"><strong>${row.purchaseCount}</strong></td>
+                      <td style="padding:0.55rem 0.6rem;">₹${row.purchaseRevenue}</td>
+                      <td style="padding:0.55rem 0.6rem;">${row.rechargeCount} <small class="text-muted">(+${row.rechargeViews})</small></td>
+                      <td style="padding:0.55rem 0.6rem;">₹${row.rechargeRevenue}</td>
+                      <td style="padding:0.55rem 0.6rem;font-weight:800;color:var(--mp-emerald);">₹${row.totalRevenue}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `}
+        </div>
+
+        <!-- Customer-Wise Clicks Used, Remaining Clicks & Payment Ledger -->
+        <div class="studio-panel" style="margin-bottom:1.5rem;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem;margin-bottom:0.85rem;">
+            <h3 style="margin:0;font-size:1.08rem;color:var(--mp-primary);">
+              📊 ${lang === 'en' ? 'Customer Purchases, Link Clicks Used, Remaining & Recharges' : 'ग्राहकनिहाय लिंक क्लिक्स, शिल्लक क्लिक्स व रिचार्ज तपशील'}
+            </h3>
+            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
+              <input type="text" id="adm-ledger-search" class="form-input" style="width:210px;padding:0.4rem 0.65rem;font-size:0.82rem;" placeholder="${lang === 'en' ? 'Search customer / template...' : 'ग्राहक किंवा टेम्पलेट शोधा...'}" />
+              <input type="date" id="adm-ledger-date" class="form-input" style="width:155px;padding:0.4rem 0.65rem;font-size:0.82rem;" />
+            </div>
+          </div>
+
+          <div style="overflow-x:auto;margin-bottom:1.25rem;">
+            <table id="adm-customer-usage-table" style="width:100%;border-collapse:collapse;font-size:0.84rem;text-align:left;">
+              <thead>
+                <tr style="border-bottom:2px solid var(--mp-border);color:var(--mp-primary);">
+                  <th style="padding:0.55rem 0.5rem;">${lang === 'en' ? 'Customer' : 'ग्राहक'}</th>
+                  <th style="padding:0.55rem 0.5rem;">${lang === 'en' ? 'Template' : 'टेम्पलेट'}</th>
+                  <th style="padding:0.55rem 0.5rem;">${lang === 'en' ? 'Purchase Date' : 'खरेदी तारीख'}</th>
+                  <th style="padding:0.55rem 0.5rem;">${lang === 'en' ? 'Link Clicks Used' : 'लिंक क्लिक्स झाले'}</th>
+                  <th style="padding:0.55rem 0.5rem;">${lang === 'en' ? 'Clicks Remaining' : 'शिल्लक क्लिक्स'}</th>
+                  <th style="padding:0.55rem 0.5rem;">${lang === 'en' ? 'Total Limit' : 'एकूण पॅक'}</th>
+                  <th style="padding:0.55rem 0.5rem;">${lang === 'en' ? 'Recharges' : 'रिचार्ज (+व्ह्यूज)'}</th>
+                  <th style="padding:0.55rem 0.5rem;">${lang === 'en' ? 'Total Paid' : 'एकूण पेमेंट'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${orders.map((ord) => {
+                  const tpl = getTemplateBySlug(ord.templateSlug);
+                  const tplName = lang === 'en' ? tpl.nameEn : tpl.nameMr;
+                  const used = ord.viewCount || 0;
+                  const max = ord.maxViews || cfg.viewsPerPack;
+                  const remaining = Math.max(0, max - used);
+                  const basePaid = ord.paymentReceived ? (ord.amount || 0) : 0;
+                  const rchPaid = ord.rechargeAmountTotal || 0;
+                  const totalPaid = basePaid + rchPaid;
+                  const rchViewsAdded = (ord.paymentHistory || []).filter((tx) => tx.type === 'recharge').reduce((s, tx) => s + (tx.viewsAdded || 0), 0);
+                  const dtIso = ord.paidAt || ord.createdAt;
+                  const dtObj = new Date(dtIso);
+                  const dtKey = !isNaN(dtObj.getTime()) ? `${dtObj.getFullYear()}-${String(dtObj.getMonth() + 1).padStart(2, '0')}-${String(dtObj.getDate()).padStart(2, '0')}` : '';
+                  const searchBlob = `${ord.ownerName} ${ord.ownerEmail} ${ord.ownerPhone} ${tplName} ${ord.id}`.toLowerCase();
+
+                  return `
+                    <tr class="adm-cust-row" data-search="${searchBlob}" data-date="${dtKey}" style="border-bottom:1px solid var(--mp-border);">
+                      <td style="padding:0.55rem 0.5rem;">
+                        <strong>${ord.ownerName}</strong><br/>
+                        <small class="text-muted">${ord.ownerPhone || ord.ownerEmail}</small>
+                      </td>
+                      <td style="padding:0.55rem 0.5rem;">${tplName}</td>
+                      <td style="padding:0.55rem 0.5rem;">${formatAdminDate(dtIso, lang)}</td>
+                      <td style="padding:0.55rem 0.5rem;font-weight:700;">${used}</td>
+                      <td style="padding:0.55rem 0.5rem;font-weight:800;color:${remaining === 0 ? '#dc2626' : '#15803d'};">${remaining} ${lang === 'en' ? 'left' : 'शिल्लक'}</td>
+                      <td style="padding:0.55rem 0.5rem;">${max}</td>
+                      <td style="padding:0.55rem 0.5rem;">${ord.rechargeCount || 0} ${lang === 'en' ? 'times' : 'वेळा'} <small class="text-muted">(+${rchViewsAdded})</small></td>
+                      <td style="padding:0.55rem 0.5rem;font-weight:800;color:var(--mp-primary);">
+                        ${ord.paymentReceived ? `₹${totalPaid}` : `<span class="badge badge-soft">${lang === 'en' ? 'Pending' : 'प्रलंबित'}</span>`}
+                        ${rchPaid > 0 ? `<br/><small class="text-muted">(₹${basePaid} + ₹${rchPaid})</small>` : ''}
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <h4 style="margin:0 0 0.6rem;font-size:0.95rem;color:var(--mp-primary);">
+            🧾 ${lang === 'en' ? 'Payment & Recharge Transaction History (Who Paid What)' : 'प्रत्येक ग्राहकाच्या पेमेंट व रिचार्ज व्यवहारांचा सविस्तर तपशील'}
+          </h4>
+          ${analytics.transactions.length === 0 ? `
+            <p class="text-muted" style="font-size:0.84rem;margin:0;">${lang === 'en' ? 'No payment transactions yet.' : 'अद्याप कोणतेही पेमेंट व्यवहार नोंदवलेले नाहीत.'}</p>
+          ` : `
+            <div style="overflow-x:auto;">
+              <table id="adm-tx-table" style="width:100%;border-collapse:collapse;font-size:0.82rem;text-align:left;">
+                <thead>
+                  <tr style="border-bottom:1.5px solid var(--mp-border);color:var(--mp-text-muted);">
+                    <th style="padding:0.45rem 0.5rem;">${lang === 'en' ? 'Date & Time' : 'तारीख व वेळ'}</th>
+                    <th style="padding:0.45rem 0.5rem;">${lang === 'en' ? 'Customer' : 'ग्राहक'}</th>
+                    <th style="padding:0.45rem 0.5rem;">${lang === 'en' ? 'Template' : 'टेम्पलेट'}</th>
+                    <th style="padding:0.45rem 0.5rem;">${lang === 'en' ? 'Payment Type' : 'प्रकार'}</th>
+                    <th style="padding:0.45rem 0.5rem;">${lang === 'en' ? 'Views Added' : 'वाढवलेले व्ह्यूज'}</th>
+                    <th style="padding:0.45rem 0.5rem;">UTR</th>
+                    <th style="padding:0.45rem 0.5rem;">${lang === 'en' ? 'Amount (₹)' : 'रक्कम (₹)'}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${analytics.transactions.map((tx) => {
+                    const tpl = getTemplateBySlug(tx.templateSlug);
+                    const tplName = lang === 'en' ? tpl.nameEn : tpl.nameMr;
+                    const blob = `${tx.customerName} ${tx.customerEmail} ${tx.customerPhone} ${tplName} ${tx.utr} ${tx.orderId}`.toLowerCase();
+                    return `
+                      <tr class="adm-tx-row" data-search="${blob}" data-date="${tx.dateKey}" style="border-bottom:1px solid var(--mp-border);">
+                        <td style="padding:0.45rem 0.5rem;">${formatAdminDate(tx.dateIso, lang, true)}</td>
+                        <td style="padding:0.45rem 0.5rem;"><strong>${tx.customerName}</strong></td>
+                        <td style="padding:0.45rem 0.5rem;">${tplName}</td>
+                        <td style="padding:0.45rem 0.5rem;">
+                          <span class="badge ${tx.type === 'recharge' ? 'badge-gold' : 'badge-primary'}">
+                            ${tx.type === 'recharge' ? (lang === 'en' ? '🔋 Views Recharge' : '🔋 व्ह्यूज रिचार्ज') : (lang === 'en' ? '💳 Template Buy' : '💳 टेम्पलेट खरेदी')}
+                          </span>
+                        </td>
+                        <td style="padding:0.45rem 0.5rem;font-weight:700;color:#15803d;">+${tx.viewsAdded}</td>
+                        <td style="padding:0.45rem 0.5rem;"><code>${tx.utr}</code></td>
+                        <td style="padding:0.45rem 0.5rem;font-weight:800;">₹${tx.amount}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          `}
         </div>
 
         <!-- Website Charges, View Limit & Admin Merchant QR Settings -->
@@ -188,7 +358,10 @@ export function renderAdminPanelPage(container) {
                   ? `<span class="badge badge-primary">🛡️ ${lang === 'en' ? '1-Time Edit Used · Admin Only' : '१ एडिट पूर्ण · Admin अधिकार'}</span>`
                   : `<span class="badge badge-gold">✏️ ${lang === 'en' ? '1 Customer Edit Remaining' : 'ग्राहकाकडे १ एडिट शिल्लक'}</span>`;
 
-                const viewsBadge = `<span class="badge ${limitHit ? 'badge-hot' : 'badge-soft'}">👁️ ${ord.viewCount || 0} / ${ord.maxViews || cfg.viewsPerPack} ${lang === 'en' ? 'Views' : 'व्ह्यूज'}</span>`;
+                const usedViews = ord.viewCount || 0;
+                const totalPackViews = ord.maxViews || cfg.viewsPerPack;
+                const remViews = Math.max(0, totalPackViews - usedViews);
+                const viewsBadge = `<span class="badge ${limitHit ? 'badge-hot' : 'badge-soft'}">👁️ ${lang === 'en' ? `Used: ${usedViews} · Left: ${remViews} / ${totalPackViews}` : `क्लिक्स: ${usedViews} · शिल्लक: ${remViews} / ${totalPackViews}`}</span>`;
 
                 const rechargeBadge = ord.rechargePending
                   ? `<span class="badge badge-hot">🔋 ${lang === 'en' ? `Recharge Req (UTR: ${ord.rechargeUtr})` : `रिचार्ज विनंती (UTR: ${ord.rechargeUtr})`}</span>`
@@ -340,6 +513,19 @@ export function renderAdminPanelPage(container) {
     authOrders.adminUpdateSettings({ merchantQrImage: '' });
     renderAdminPanelPage(container);
   });
+
+  // Live Search & Date Filter for Customer Usage & Transaction Ledger Tables
+  const applyLedgerFilters = () => {
+    const q = (container.querySelector('#adm-ledger-search')?.value || '').trim().toLowerCase();
+    const d = container.querySelector('#adm-ledger-date')?.value || '';
+    container.querySelectorAll('.adm-cust-row, .adm-tx-row').forEach((tr) => {
+      const matchSearch = !q || (tr.dataset.search || '').includes(q);
+      const matchDate = !d || tr.dataset.date === d;
+      tr.style.display = matchSearch && matchDate ? '' : 'none';
+    });
+  };
+  container.querySelector('#adm-ledger-search')?.addEventListener('input', applyLedgerFilters);
+  container.querySelector('#adm-ledger-date')?.addEventListener('change', applyLedgerFilters);
 
   container.querySelector('#admin-cred-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
