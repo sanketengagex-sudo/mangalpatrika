@@ -71,7 +71,7 @@ export function renderLoginPage(container, redirectAfter = '') {
               <form id="mp-login-form">
                 <div class="form-group">
                   <label class="form-label">${lang === 'en' ? 'Email or Mobile' : 'ईमेल किंवा मोबाईल'}</label>
-                  <input type="text" id="lg-email" class="form-input" required placeholder="user@mangalpatrika.in" />
+                  <input type="text" id="lg-email" class="form-input" required placeholder="name@example.com / +91..." />
                 </div>
                 <div class="form-group">
                   <label class="form-label">${lang === 'en' ? 'Password' : 'पासवर्ड'}</label>
@@ -82,20 +82,6 @@ export function renderLoginPage(container, redirectAfter = '') {
                   🔐 ${lang === 'en' ? 'Login' : 'लॉगिन करा'}
                 </button>
               </form>
-
-              <div style="margin-top:1.25rem;padding:0.9rem;border-radius:10px;background:var(--mp-bg-100);border:1px dashed var(--mp-border);font-size:0.8rem;">
-                <div style="font-weight:700;margin-bottom:0.5rem;">
-                  ${lang === 'en' ? 'Quick Demo Access:' : 'डेमो तपासणीसाठी झटपट लॉगिन:'}
-                </div>
-                <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
-                  <button type="button" id="demo-fill-user" class="btn btn-outline btn-sm">
-                    👤 ${lang === 'en' ? 'Customer Demo' : 'ग्राहक लॉगिन'}
-                  </button>
-                  <button type="button" id="demo-fill-admin" class="btn btn-royal btn-sm">
-                    🛡️ ${lang === 'en' ? 'Admin Login' : 'Admin लॉगिन'}
-                  </button>
-                </div>
-              </div>
             ` : `
               <form id="mp-reg-form">
                 <div class="form-group">
@@ -127,15 +113,6 @@ export function renderLoginPage(container, redirectAfter = '') {
 
     container.querySelector('#tab-login')?.addEventListener('click', () => { mode = 'login'; render(); });
     container.querySelector('#tab-register')?.addEventListener('click', () => { mode = 'register'; render(); });
-
-    container.querySelector('#demo-fill-user')?.addEventListener('click', () => {
-      container.querySelector('#lg-email').value = 'user@mangalpatrika.in';
-      container.querySelector('#lg-pass').value = 'User@123';
-    });
-    container.querySelector('#demo-fill-admin')?.addEventListener('click', () => {
-      container.querySelector('#lg-email').value = 'admin@mangalpatrika.in';
-      container.querySelector('#lg-pass').value = 'Admin@123';
-    });
 
     container.querySelector('#mp-login-form')?.addEventListener('submit', (e) => {
       e.preventDefault();

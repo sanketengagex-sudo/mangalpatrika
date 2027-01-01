@@ -256,6 +256,41 @@ export function renderAdminPanelPage(container) {
           `}
         </div>
 
+        <!-- Admin Login & Security Credentials Change Card -->
+        <div class="studio-panel" style="margin-bottom:1.5rem;">
+          <h3 style="margin:0 0 0.75rem;font-size:1.05rem;color:var(--mp-primary);">
+            🔐 ${lang === 'en' ? 'Change Admin Login & Password' : 'Admin लॉगिन, ईमेल व पासवर्ड बदला'}
+          </h3>
+          <form id="admin-cred-form">
+            <div class="form-grid-2" style="gap:0.75rem;">
+              <div class="form-group" style="margin:0;">
+                <label class="form-label">${lang === 'en' ? 'Admin Name' : 'Admin नाव'}</label>
+                <input type="text" id="adm-cred-name" class="form-input" value="${authOrders.getCurrentUser()?.name || ''}" required />
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label class="form-label">${lang === 'en' ? 'Admin Email (Login ID)' : 'Admin ईमेल (लॉगिन आयडी)'}</label>
+                <input type="email" id="adm-cred-email" class="form-input" value="${authOrders.getCurrentUser()?.email || ''}" required />
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label class="form-label">${lang === 'en' ? 'Admin Mobile Number' : 'Admin मोबाईल नंबर'}</label>
+                <input type="text" id="adm-cred-phone" class="form-input" value="${authOrders.getCurrentUser()?.phone || ''}" />
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label class="form-label">${lang === 'en' ? 'Current Password (Required)' : 'सध्याचा पासवर्ड (आवश्यक)'}</label>
+                <input type="password" id="adm-cred-curpass" class="form-input" required placeholder="••••••••" />
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label class="form-label">${lang === 'en' ? 'New Password (min 4 chars, optional)' : 'नवीन पासवर्ड (किमान ४ अक्षरे, ऐच्छिक)'}</label>
+                <input type="password" id="adm-cred-newpass" class="form-input" minlength="4" placeholder="${lang === 'en' ? 'Leave blank to keep same' : 'बदल नको असल्यास रिकामे ठेवा'}" />
+              </div>
+              <div style="display:flex;align-items:flex-end;">
+                <button type="submit" class="btn btn-royal btn-sm">🔑 ${lang === 'en' ? 'Update Admin Login' : 'Admin लॉगिन अपडेट करा'}</button>
+              </div>
+            </div>
+            <div id="adm-cred-msg" style="font-size:0.82rem;margin-top:0.6rem;display:none;"></div>
+          </form>
+        </div>
+
         <!-- Registered Users & Architecture Info -->
         <div class="studio-panel">
           <h3 style="margin:0 0 0.75rem;font-size:1rem;">
@@ -303,6 +338,28 @@ export function renderAdminPanelPage(container) {
 
   container.querySelector('#adm-qr-clear')?.addEventListener('click', () => {
     authOrders.adminUpdateSettings({ merchantQrImage: '' });
+    renderAdminPanelPage(container);
+  });
+
+  container.querySelector('#admin-cred-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const res = authOrders.adminUpdateCredentials({
+      name: container.querySelector('#adm-cred-name').value,
+      email: container.querySelector('#adm-cred-email').value,
+      phone: container.querySelector('#adm-cred-phone').value,
+      currentPassword: container.querySelector('#adm-cred-curpass').value,
+      newPassword: container.querySelector('#adm-cred-newpass').value
+    });
+    const msgEl = container.querySelector('#adm-cred-msg');
+    if (!res.ok) {
+      if (msgEl) {
+        msgEl.style.display = 'block';
+        msgEl.style.color = '#dc2626';
+        msgEl.textContent = lang === 'en' ? res.errorEn : res.errorMr;
+      }
+      return;
+    }
+    showToast(lang === 'en' ? 'Admin login credentials updated!' : 'Admin लॉगिन व पासवर्ड यशस्वीरीत्या बदलले! 🔐');
     renderAdminPanelPage(container);
   });
 

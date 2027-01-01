@@ -175,6 +175,38 @@ class AuthOrdersStore {
     this.save();
   }
 
+  adminUpdateCredentials({ name, email, phone, currentPassword, newPassword }) {
+    if (!this.isAdmin()) {
+      return { ok: false, errorMr: 'फक्त Admin साठी परवानगी आहे.', errorEn: 'Admin access required.' };
+    }
+    const adminUser = this.state.users.find((u) => u.id === this.state.currentUser.id) || this.state.users.find((u) => u.role === 'admin');
+    if (!adminUser) {
+      return { ok: false, errorMr: 'Admin खाते सापडले नाही.', errorEn: 'Admin account not found.' };
+    }
+    if (String(currentPassword || '') !== adminUser.password) {
+      return { ok: false, errorMr: 'सध्याचा पासवर्ड चुकीचा आहे.', errorEn: 'Current password is incorrect.' };
+    }
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    if (!cleanEmail || !String(name || '').trim()) {
+      return { ok: false, errorMr: 'नाव आणि ईमेल आवश्यक आहे.', errorEn: 'Name and email are required.' };
+    }
+    adminUser.name = String(name).trim();
+    adminUser.email = cleanEmail;
+    adminUser.phone = String(phone || '').trim();
+    if (String(newPassword || '').trim().length >= 4) {
+      adminUser.password = String(newPassword).trim();
+    }
+    this.state.currentUser = {
+      id: adminUser.id,
+      name: adminUser.name,
+      email: adminUser.email,
+      phone: adminUser.phone,
+      role: 'admin'
+    };
+    this.save();
+    return { ok: true, user: this.state.currentUser };
+  }
+
   getOrders() {
     return this.state.orders;
   }
