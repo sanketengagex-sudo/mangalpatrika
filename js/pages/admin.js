@@ -256,11 +256,15 @@ export function renderAdminPanelPage(container) {
                         <td style="padding:0.45rem 0.5rem;"><strong>${tx.customerName}</strong></td>
                         <td style="padding:0.45rem 0.5rem;">${tplName}</td>
                         <td style="padding:0.45rem 0.5rem;">
-                          <span class="badge ${tx.type === 'recharge' ? 'badge-gold' : 'badge-primary'}">
-                            ${tx.type === 'recharge' ? (lang === 'en' ? '🔋 Views Recharge' : '🔋 व्ह्यूज रिचार्ज') : (lang === 'en' ? '💳 Template Buy' : '💳 टेम्पलेट खरेदी')}
+                          <span class="badge ${tx.type === 'recharge' ? 'badge-gold' : tx.type === 'bonus' ? 'badge-soft' : 'badge-primary'}">
+                            ${tx.type === 'recharge'
+                              ? (lang === 'en' ? '🔋 Views Recharge' : '🔋 व्ह्यूज रिचार्ज')
+                              : tx.type === 'bonus'
+                              ? (lang === 'en' ? '🎁 Admin VIP Limit' : '🎁 Admin सवलत (VIP)')
+                              : (lang === 'en' ? '💳 Template Buy' : '💳 टेम्पलेट खरेदी')}
                           </span>
                         </td>
-                        <td style="padding:0.45rem 0.5rem;font-weight:700;color:#15803d;">+${tx.viewsAdded}</td>
+                        <td style="padding:0.45rem 0.5rem;font-weight:700;color:${tx.viewsAdded >= 0 ? '#15803d' : '#dc2626'};">${tx.viewsAdded >= 0 ? `+${tx.viewsAdded}` : tx.viewsAdded}</td>
                         <td style="padding:0.45rem 0.5rem;"><code>${tx.utr}</code></td>
                         <td style="padding:0.45rem 0.5rem;font-weight:800;">₹${tx.amount}</td>
                       </tr>
@@ -386,9 +390,23 @@ export function renderAdminPanelPage(container) {
                       </div>
                     </div>
 
-                    <!-- Progress Bar for 500 Views -->
+                    <!-- Progress Bar for Views -->
                     <div style="height:6px;border-radius:99px;background:rgba(0,0,0,0.08);overflow:hidden;margin-bottom:0.75rem;">
                       <div style="width:${viewPct}%;height:100%;background:${limitHit ? '#dc2626' : 'var(--mp-primary)'};"></div>
+                    </div>
+
+                    <!-- Admin Custom View Quota Control (VIP / Close Customer: 800, 900, 1000+ within ₹499) -->
+                    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.45rem;padding:0.55rem 0.7rem;border-radius:10px;background:var(--mp-card);border:1px dashed var(--mp-gold);margin-bottom:0.7rem;">
+                      <span style="font-size:0.78rem;font-weight:700;color:var(--mp-primary);">
+                        🎯 ${lang === 'en' ? 'Custom Views Limit (₹0 extra):' : 'जवळच्या ग्राहकासाठी व्ह्यूज मर्यादा वाढवा (₹० अतिरिक्त):'}
+                      </span>
+                      <input type="number" min="1" step="50" value="${totalPackViews}" data-maxviews-input="${ord.id}" class="form-input" style="width:92px;padding:0.28rem 0.5rem;font-size:0.8rem;" />
+                      <button type="button" class="btn btn-royal btn-sm" data-set-maxviews="${ord.id}">
+                        ✅ ${lang === 'en' ? 'Set Limit' : 'मर्यादा सेट करा'}
+                      </button>
+                      <button type="button" class="btn btn-outline btn-sm" data-quick-max="${ord.id}" data-val="800">800</button>
+                      <button type="button" class="btn btn-outline btn-sm" data-quick-max="${ord.id}" data-val="900">900</button>
+                      <button type="button" class="btn btn-outline btn-sm" data-quick-max="${ord.id}" data-val="1000">1000</button>
                     </div>
 
                     <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
@@ -566,6 +584,33 @@ export function renderAdminPanelPage(container) {
         ? `Added +${cfg.viewsPerPack} views recharge!`
         : `+${cfg.viewsPerPack} व्ह्यूज रिचार्ज मंजूर केले! 🔋`);
       renderAdminPanelPage(container);
+    });
+  });
+
+  container.querySelectorAll('[data-set-maxviews]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.setMaxviews;
+      const inp = container.querySelector(`[data-maxviews-input="${id}"]`);
+      const val = Number(inp?.value);
+      if (val >= 1 && authOrders.adminSetMaxViews(id, val)) {
+        showToast(lang === 'en'
+          ? `View limit updated to ${val} (₹0 extra)!`
+          : `या ग्राहकाची व्ह्यूज मर्यादा ${val} केली आहे (अतिरिक्त शुल्क नाही)! 🎯`);
+        renderAdminPanelPage(container);
+      }
+    });
+  });
+
+  container.querySelectorAll('[data-quick-max]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.quickMax;
+      const val = Number(btn.dataset.val);
+      if (authOrders.adminSetMaxViews(id, val)) {
+        showToast(lang === 'en'
+          ? `VIP View limit set to ${val}!`
+          : `खास ग्राहकासाठी व्ह्यूज मर्यादा ${val} सेट केली! 🎯`);
+        renderAdminPanelPage(container);
+      }
     });
   });
 

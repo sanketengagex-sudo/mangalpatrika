@@ -444,7 +444,7 @@ class AuthOrdersStore {
             purchaseRevenue += amt;
             row.purchaseCount += 1;
             row.purchaseRevenue += amt;
-          } else {
+          } else if (tx.type === 'recharge') {
             rechargeRevenue += amt;
             totalRechargeCount += 1;
             row.rechargeCount += 1;
@@ -486,6 +486,31 @@ class AuthOrdersStore {
       byDate,
       transactions
     };
+  }
+
+  // Admin Grants Custom Views Limit (e.g. 800, 900, 1000 for VIP / close customers within ₹499 pack)
+  adminSetMaxViews(orderId, newMaxViews) {
+    if (!this.isAdmin()) return false;
+    const ord = this.getOrderById(orderId);
+    if (!ord) return false;
+    const prevMax = Number(ord.maxViews) || this.getSettings().viewsPerPack;
+    const nextMax = Math.max(1, Math.round(Number(newMaxViews) || prevMax));
+    const delta = nextMax - prevMax;
+    ord.maxViews = nextMax;
+    if (delta !== 0) {
+      ord.paymentHistory = Array.isArray(ord.paymentHistory) ? ord.paymentHistory : [];
+      ord.paymentHistory.push({
+        id: 'tx-' + Date.now(),
+        type: 'bonus',
+        dateIso: new Date().toISOString(),
+        amount: 0,
+        viewsAdded: delta,
+        utr: `ADMIN-LIMIT (${prevMax}→${nextMax})`,
+        templateSlug: ord.templateSlug
+      });
+    }
+    this.save();
+    return true;
   }
 
   // Admin can adjust/test view count (e.g. test 500 limit -> 501st block)
