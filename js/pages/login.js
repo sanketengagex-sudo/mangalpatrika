@@ -70,8 +70,8 @@ export function renderLoginPage(container, redirectAfter = '') {
             ${mode === 'login' ? `
               <form id="mp-login-form">
                 <div class="form-group">
-                  <label class="form-label">${lang === 'en' ? 'Email or Mobile' : 'ईमेल किंवा मोबाईल'}</label>
-                  <input type="text" id="lg-email" class="form-input" required placeholder="name@example.com / +91..." />
+                  <label class="form-label">${lang === 'en' ? 'User ID, Email or Mobile' : 'User ID, ईमेल किंवा मोबाईल'}</label>
+                  <input type="text" id="lg-email" class="form-input" required placeholder="User ID / Email / +91..." />
                 </div>
                 <div class="form-group">
                   <label class="form-label">${lang === 'en' ? 'Password' : 'पासवर्ड'}</label>

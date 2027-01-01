@@ -268,8 +268,8 @@ export function renderAdminPanelPage(container) {
                 <input type="text" id="adm-cred-name" class="form-input" value="${authOrders.getCurrentUser()?.name || ''}" required />
               </div>
               <div class="form-group" style="margin:0;">
-                <label class="form-label">${lang === 'en' ? 'Admin Email (Login ID)' : 'Admin ईमेल (लॉगिन आयडी)'}</label>
-                <input type="email" id="adm-cred-email" class="form-input" value="${authOrders.getCurrentUser()?.email || ''}" required />
+                <label class="form-label">${lang === 'en' ? 'Admin User ID / Email' : 'Admin User ID / ईमेल'}</label>
+                <input type="text" id="adm-cred-email" class="form-input" value="${authOrders.getCurrentUser()?.email || ''}" required placeholder="e.g. sanket_admin or email@..." />
               </div>
               <div class="form-group" style="margin:0;">
                 <label class="form-label">${lang === 'en' ? 'Admin Mobile Number' : 'Admin मोबाईल नंबर'}</label>
