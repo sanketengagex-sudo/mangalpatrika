@@ -149,10 +149,10 @@ export function renderHomePage(container) {
 
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;">
             ${[
-              PREMIUM_VIDEO_TEMPLATES.find((v) => v.category === 'with-caricature'),
-              PREMIUM_VIDEO_TEMPLATES.find((v) => v.category === 'caricature-portfolio'),
-              PREMIUM_VIDEO_TEMPLATES.find((v) => v.category === '3d-walkthrough'),
-              PREMIUM_VIDEO_TEMPLATES.find((v) => v.category === 'ai-cartoon')
+              PREMIUM_VIDEO_TEMPLATES.find((v) => v.slug === 'caricature-dr-floral-101'),
+              PREMIUM_VIDEO_TEMPLATES.find((v) => v.slug === 'portfolio-dark-palace-jaali'),
+              PREMIUM_VIDEO_TEMPLATES.find((v) => v.slug === '3d-twilight-palace-fountain'),
+              PREMIUM_VIDEO_TEMPLATES.find((v) => v.slug === 'ai-cartoon-ganesh-lace-p1')
             ].filter(Boolean).map((v) => `
               <a href="#/premium" class="video-poster-card" style="text-decoration:none;color:inherit;">
                 <div class="video-poster-frame" style="aspect-ratio:9/12;">

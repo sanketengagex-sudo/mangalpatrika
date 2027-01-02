@@ -1328,10 +1328,10 @@
   transform: none;
 }
 
-/* ---------- PREMIUM 9:16 VIDEO INVITATIONS (₹999+ SECTION) ---------- */
+/* ---------- PREMIUM 9:16 CINEMATIC VIDEO INVITATIONS (₹999+ SECTION) ---------- */
 .premium-video-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 1.35rem;
 }
 
@@ -1354,7 +1354,7 @@
 .video-poster-frame {
   position: relative;
   width: 100%;
-  aspect-ratio: 9 / 14;
+  aspect-ratio: 9 / 15;
   cursor: pointer;
   overflow: hidden;
   background: #14080d;
@@ -1366,28 +1366,69 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
 }
 
 .reel-stage-9x16 {
-  width: min(300px, 80vw, calc(62vh * 9 / 16));
+  width: min(310px, 82vw, calc(66vh * 9 / 16));
   aspect-ratio: 9 / 16;
   height: auto;
   margin: 0 auto;
   border-radius: 18px;
-  border: 2px solid rgba(201, 151, 44, 0.72);
-  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55);
+  border: 2px solid rgba(245, 184, 65, 0.78);
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.58);
+  background: #12060b;
+}
+
+.video-poster-photo,
+.reel-bg-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+
+.ken-poster-slow {
+  animation: mpKenSlow 14s ease-in-out infinite alternate;
+}
+
+.ken-zoom-in {
+  animation: mpKenZoomIn 3.8s ease-out forwards;
+}
+
+.ken-zoom-out {
+  animation: mpKenZoomOut 3.8s ease-out forwards;
+}
+
+.ken-pan-up {
+  animation: mpKenPanUp 3.8s ease-out forwards;
+}
+
+.video-poster-scrim,
+.reel-cinematic-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.video-poster-scrim.dark-scrim,
+.reel-cinematic-vignette.dark-vignette {
+  background: linear-gradient(180deg, rgba(10, 4, 8, 0.25) 0%, rgba(10, 4, 8, 0.05) 40%, rgba(12, 5, 8, 0.78) 100%);
+}
+
+.video-poster-scrim.light-scrim,
+.reel-cinematic-vignette.light-vignette {
+  background: linear-gradient(180deg, rgba(255, 248, 238, 0.05) 0%, rgba(255, 248, 238, 0.0) 52%, rgba(246, 236, 222, 0.65) 100%);
 }
 
 .video-poster-top-tags {
   position: absolute;
-  top: 0.65rem;
-  left: 0.65rem;
-  right: 0.65rem;
+  top: 0.6rem;
+  left: 0.6rem;
+  right: 0.6rem;
   z-index: 4;
   display: flex;
   justify-content: space-between;
@@ -1400,53 +1441,84 @@
   border-radius: 999px;
   font-size: 0.68rem;
   font-weight: 800;
-  background: rgba(20, 8, 12, 0.74);
+  background: rgba(18, 6, 10, 0.78);
   color: #fde68a;
   backdrop-filter: blur(6px);
+  border: 1px solid rgba(245, 184, 65, 0.35);
 }
 
-.video-poster-center,
-.reel-scene-body {
-  position: relative;
-  z-index: 3;
-  padding: 1.1rem 1rem;
-  max-width: 90%;
-  animation: mpReelSlideIn 0.55s ease;
-}
-
-.reel-motif-badge {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 0.5rem 0.9rem;
-  border-radius: 999px 999px 14px 14px;
-  border: 1.5px solid #c9972c;
-  background: rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(4px);
-}
-
-.reel-play-overlay-btn {
+.reel-play-center-btn {
   position: absolute;
-  bottom: 2.5rem;
+  top: 42%;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translate(-50%, -50%);
   z-index: 4;
-  width: 46px;
-  height: 46px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
-  background: rgba(107, 18, 40, 0.9);
+  background: rgba(107, 18, 40, 0.86);
   border: 2px solid #f5b841;
   color: #fff;
   display: grid;
   place-items: center;
-  font-size: 1rem;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
-  transition: transform 0.2s ease;
+  font-size: 1.05rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+  transition: transform 0.2s ease, background 0.2s ease;
 }
 
-.video-poster-frame:hover .reel-play-overlay-btn {
-  transform: translateX(-50%) scale(1.1);
+.video-poster-frame:hover .reel-play-center-btn {
+  transform: translate(-50%, -50%) scale(1.12);
+  background: #8c1733;
+}
+
+.video-poster-lower-card {
+  position: absolute;
+  left: 0.65rem;
+  right: 0.65rem;
+  bottom: 2.05rem;
+  z-index: 4;
+  padding: 0.55rem 0.65rem;
+  border-radius: 12px;
+  text-align: center;
+  backdrop-filter: blur(8px);
+}
+
+.glass-dark {
+  background: rgba(18, 7, 11, 0.74);
+  border: 1px solid rgba(245, 184, 65, 0.48);
+  color: #fef3c7;
+}
+
+.glass-light {
+  background: rgba(255, 250, 242, 0.88);
+  border: 1px solid rgba(180, 128, 36, 0.48);
+  color: #5a1224;
+}
+
+.video-poster-tag {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.video-poster-title {
+  font-family: 'Tiro Devanagari Marathi', 'Cinzel', serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0.15rem 0;
+}
+
+.video-poster-couple {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #f5b841;
+}
+
+.glass-light .video-poster-couple {
+  color: #8c1d38;
 }
 
 .video-poster-price-ribbon {
@@ -1455,10 +1527,11 @@
   left: 0;
   right: 0;
   z-index: 4;
-  padding: 0.35rem;
+  padding: 0.36rem;
+  text-align: center;
   background: linear-gradient(90deg, #5b0f22, #8c233a, #5b0f22);
   color: #fef3c7;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 800;
   letter-spacing: 0.04em;
 }
@@ -1470,44 +1543,50 @@
   flex: 1;
 }
 
-.reel-floating-petals {
+/* Cinematic Gold Sparkle Bokeh Particles */
+.reel-gold-sparkles {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 2;
+  z-index: 3;
 }
 
-.reel-floating-petals span {
+.reel-gold-sparkles span {
   position: absolute;
-  font-size: 1rem;
-  opacity: 0.55;
-  animation: mpPetalDrift 6s ease-in-out infinite;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff3c4 0%, #f5b841 60%, transparent 100%);
+  box-shadow: 0 0 10px rgba(245, 184, 65, 0.85);
+  animation: mpSparkleFloat 4.8s ease-in-out infinite;
 }
 
-.reel-floating-petals span:nth-child(1) { top: 12%; left: 12%; animation-delay: 0s; }
-.reel-floating-petals span:nth-child(2) { top: 22%; right: 14%; animation-delay: 1.5s; }
-.reel-floating-petals span:nth-child(3) { bottom: 20%; left: 16%; animation-delay: 3s; }
-.reel-floating-petals span:nth-child(4) { bottom: 16%; right: 16%; animation-delay: 4.2s; }
+.reel-gold-sparkles span:nth-child(1) { top: 18%; left: 14%; animation-delay: 0s; }
+.reel-gold-sparkles span:nth-child(2) { top: 26%; right: 16%; animation-delay: 0.8s; width: 8px; height: 8px; }
+.reel-gold-sparkles span:nth-child(3) { top: 48%; left: 10%; animation-delay: 1.6s; }
+.reel-gold-sparkles span:nth-child(4) { top: 44%; right: 12%; animation-delay: 2.3s; }
+.reel-gold-sparkles span:nth-child(5) { top: 62%; left: 22%; animation-delay: 3.1s; width: 5px; height: 5px; }
+.reel-gold-sparkles span:nth-child(6) { top: 32%; left: 76%; animation-delay: 3.8s; }
 
 .reel-modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: rgba(12, 5, 9, 0.88);
+  background: rgba(12, 5, 9, 0.9);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1rem;
+  padding: 0.85rem;
 }
 
 .reel-modal-shell {
   width: 100%;
   max-width: 440px;
-  max-height: 94vh;
+  max-height: 95vh;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  gap: 0.6rem;
 }
 
 .reel-modal-header {
@@ -1519,9 +1598,9 @@
 
 .reel-timeline-bars {
   position: absolute;
-  top: 0.7rem;
-  left: 0.7rem;
-  right: 0.7rem;
+  top: 0.65rem;
+  left: 0.65rem;
+  right: 0.65rem;
   z-index: 5;
   display: flex;
   gap: 0.3rem;
@@ -1547,18 +1626,82 @@
 
 .reel-bar-fill.active {
   width: 100%;
-  animation: mpTimelineGrow 3.2s linear forwards;
+  animation: mpTimelineGrow 3.6s linear forwards;
+}
+
+.reel-top-counter {
+  position: absolute;
+  top: 1.15rem;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  text-align: center;
 }
 
 .reel-scene-step {
   display: inline-block;
-  padding: 0.22rem 0.65rem;
+  padding: 0.2rem 0.65rem;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 800;
-  background: rgba(20, 8, 12, 0.65);
+  background: rgba(18, 6, 10, 0.72);
   color: #fde68a;
-  margin-bottom: 0.5rem;
+}
+
+.reel-lower-overlay {
+  position: absolute;
+  left: 0.65rem;
+  right: 0.65rem;
+  bottom: 0.65rem;
+  z-index: 5;
+  padding: 0.7rem 0.85rem;
+  border-radius: 14px;
+  text-align: center;
+  backdrop-filter: blur(10px);
+  animation: mpReelSlideIn 0.55s ease;
+}
+
+.reel-overlay-tag {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.86;
+}
+
+.reel-overlay-title {
+  font-family: 'Tiro Devanagari Marathi', 'Cinzel', serif;
+  font-size: 0.98rem;
+  line-height: 1.3;
+  margin: 0.22rem 0 0.3rem;
+}
+
+.reel-overlay-divider {
+  width: 48px;
+  height: 1.5px;
+  background: #f5b841;
+  margin: 0.25rem auto 0.35rem;
+}
+
+.reel-overlay-couple {
+  font-size: 0.84rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.reel-swastik {
+  color: #f5b841;
+  margin: 0 0.2rem;
+}
+
+.glass-light .reel-swastik {
+  color: #9f1239;
+}
+
+.reel-overlay-meta {
+  font-size: 0.68rem;
+  opacity: 0.9;
+  margin-top: 0.25rem;
 }
 
 .reel-player-controls {
@@ -1569,14 +1712,34 @@
   gap: 0.5rem;
 }
 
-@keyframes mpPetalDrift {
-  0%, 100% { transform: translateY(0px) rotate(0deg); opacity: 0.45; }
-  50% { transform: translateY(14px) rotate(12deg); opacity: 0.85; }
+@keyframes mpKenSlow {
+  from { transform: scale(1) translateY(0); }
+  to { transform: scale(1.07) translateY(-6px); }
+}
+
+@keyframes mpKenZoomIn {
+  from { transform: scale(1.0); }
+  to { transform: scale(1.1); }
+}
+
+@keyframes mpKenZoomOut {
+  from { transform: scale(1.11); }
+  to { transform: scale(1.0); }
+}
+
+@keyframes mpKenPanUp {
+  from { transform: scale(1.08) translateY(8px); }
+  to { transform: scale(1.04) translateY(-6px); }
+}
+
+@keyframes mpSparkleFloat {
+  0%, 100% { transform: translateY(0px) scale(0.8); opacity: 0.3; }
+  50% { transform: translateY(-16px) scale(1.25); opacity: 0.95; }
 }
 
 @keyframes mpReelSlideIn {
-  from { opacity: 0; transform: translateY(12px) scale(0.97); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes mpTimelineGrow {
