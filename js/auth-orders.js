@@ -53,6 +53,7 @@ function createDefaultOrders() {
       ownerPhone: '+91 98220 11223',
       templateSlug: 'rajwada-maroon',
       utrNumber: 'UTR4291882019',
+      paymentScreenshot: '',
       amount: 499,
       paymentReceived: false,
       whatsappAllowed: false,
@@ -63,6 +64,7 @@ function createDefaultOrders() {
       maxViews: 500,
       rechargePending: false,
       rechargeUtr: '',
+      rechargeScreenshot: '',
       rechargeCount: 0,
       rechargeAmountTotal: 0,
       paymentHistory: [],
@@ -112,6 +114,8 @@ function normalizeOrder(ord) {
     ...ord,
     amount,
     paidAt,
+    paymentScreenshot: ord.paymentScreenshot || '',
+    rechargeScreenshot: ord.rechargeScreenshot || '',
     editUsedCount: Number.isFinite(ord.editUsedCount) ? ord.editUsedCount : (ord.paymentReceived && ord.adminOnlyEdit ? 1 : 0),
     maxCustomerEdits: Number.isFinite(ord.maxCustomerEdits) ? ord.maxCustomerEdits : 1,
     viewCount: Number.isFinite(ord.viewCount) ? ord.viewCount : 0,
@@ -258,6 +262,42 @@ class AuthOrdersStore {
     };
     this.state.users.push(newUser);
     this.state.currentUser = { id: newUser.id, name: newUser.name, email: newUser.email, phone: newUser.phone, role: 'user' };
+
+    // Automatically log a Registration Request in Admin Panel & Supabase
+    const alreadyHasOrder = this.state.orders.some((o) => o.ownerEmail.toLowerCase() === cleanEmail);
+    if (!alreadyHasOrder) {
+      const cfg = this.getSettings();
+      const regOrder = normalizeOrder({
+        id: 'ord-' + Date.now().toString().slice(-6),
+        ownerEmail: newUser.email,
+        ownerName: newUser.name,
+        ownerPhone: newUser.phone,
+        templateSlug: store.state.custom?.templateSlug || 'rajwada-maroon',
+        utrNumber: '',
+        paymentScreenshot: '',
+        amount: cfg.templatePrice,
+        paymentReceived: false,
+        whatsappAllowed: false,
+        adminOnlyEdit: true,
+        editUsedCount: 0,
+        maxCustomerEdits: 1,
+        viewCount: 0,
+        maxViews: cfg.viewsPerPack,
+        rechargePending: false,
+        rechargeUtr: '',
+        rechargeScreenshot: '',
+        rechargeCount: 0,
+        rechargeAmountTotal: 0,
+        paymentHistory: [],
+        paidAt: '',
+        status: 'pending_payment',
+        createdAt: new Date().toISOString(),
+        data: { ...store.state.custom }
+      });
+      this.state.orders.unshift(regOrder);
+      cloudUpsertOrder(regOrder);
+    }
+
     this.save();
     return { ok: true, user: this.state.currentUser };
   }
@@ -313,15 +353,19 @@ class AuthOrdersStore {
     return this.state.orders.find((o) => o.ownerEmail.toLowerCase() === u.email.toLowerCase()) || null;
   }
 
-  // Step 1: Customer pays ₹499 on Merchant QR and submits UTR BEFORE unlocking 1-time edit
-  submitOrderForApproval(customData, utrNumber = '') {
+  // Step 1: Customer pays ₹499 on Merchant QR and submits Payment Screenshot (SS) + UTR BEFORE unlocking 1-time edit
+  submitOrderForApproval(customData, utrNumber = '', paymentScreenshot = '') {
     const u = this.state.currentUser;
     if (!u) return null;
     const cfg = this.getSettings();
+    const cleanUtr = String(utrNumber || '').trim();
+    const cleanSs = String(paymentScreenshot || '').trim();
 
     const existing = this.getMyLatestOrder();
     if (existing && existing.status === 'pending_payment' && !existing.paymentReceived) {
-      existing.utrNumber = utrNumber.trim() || existing.utrNumber;
+      if (cleanUtr) existing.utrNumber = cleanUtr;
+      else if (cleanSs && !existing.utrNumber) existing.utrNumber = 'SS-UPLOADED';
+      if (cleanSs) existing.paymentScreenshot = cleanSs;
       existing.templateSlug = customData.templateSlug;
       existing.amount = cfg.templatePrice;
       existing.maxViews = cfg.viewsPerPack;
@@ -331,13 +375,14 @@ class AuthOrdersStore {
       return existing;
     }
 
-    const order = {
+    const order = normalizeOrder({
       id: 'ord-' + Date.now().toString().slice(-6),
       ownerEmail: u.email,
       ownerName: u.name,
       ownerPhone: u.phone || '',
       templateSlug: customData.templateSlug,
-      utrNumber: utrNumber.trim() || 'PENDING-UTR',
+      utrNumber: cleanUtr || (cleanSs ? 'SS-UPLOADED' : 'PENDING-UTR'),
+      paymentScreenshot: cleanSs,
       amount: cfg.templatePrice,
       paymentReceived: false,
       whatsappAllowed: false,
@@ -348,6 +393,7 @@ class AuthOrdersStore {
       maxViews: cfg.viewsPerPack,
       rechargePending: false,
       rechargeUtr: '',
+      rechargeScreenshot: '',
       rechargeCount: 0,
       rechargeAmountTotal: 0,
       paymentHistory: [],
@@ -355,7 +401,7 @@ class AuthOrdersStore {
       status: 'pending_payment',
       createdAt: new Date().toISOString(),
       data: { ...customData }
-    };
+    });
     this.state.orders.unshift(order);
     this.save();
     cloudUpsertOrder(order);
@@ -414,13 +460,17 @@ class AuthOrdersStore {
     return { ok: true, order: ord };
   }
 
-  // Recharge Request (submitted by buyer after 500 views or proactively)
-  submitRechargeRequest(orderId, utrNumber = '') {
+  // Recharge Request (submitted by buyer with UTR and/or Payment Screenshot)
+  submitRechargeRequest(orderId, utrNumber = '', rechargeScreenshot = '') {
     const ord = orderId ? this.getOrderById(orderId) : this.getMyLatestOrder();
-    if (!ord || !utrNumber.trim()) return null;
+    const cleanUtr = String(utrNumber || '').trim();
+    const cleanSs = String(rechargeScreenshot || '').trim();
+    if (!ord || (!cleanUtr && !cleanSs)) return null;
     ord.rechargePending = true;
-    ord.rechargeUtr = utrNumber.trim();
+    ord.rechargeUtr = cleanUtr || ord.rechargeUtr || 'SS-UPLOADED';
+    if (cleanSs) ord.rechargeScreenshot = cleanSs;
     this.save();
+    cloudUpsertOrder(ord);
     return ord;
   }
 
@@ -445,9 +495,11 @@ class AuthOrdersStore {
       amount: amt,
       viewsAdded: add,
       utr: ord.rechargeUtr || 'ADMIN-RECHARGE',
+      screenshot: ord.rechargeScreenshot || '',
       templateSlug: ord.templateSlug
     });
     ord.rechargeUtr = '';
+    ord.rechargeScreenshot = '';
     this.save();
     cloudUpsertOrder(ord);
     return true;

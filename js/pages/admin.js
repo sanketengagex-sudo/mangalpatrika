@@ -3,36 +3,7 @@ import { authOrders } from '../auth-orders.js';
 import { getTemplateBySlug } from '../templates-data.js';
 import { generateUpiQrSvg } from '../svg-art.js';
 import { isSupabaseConfigured } from '../supabase-sync.js';
-import { store, showToast, buildInvitationSlug, encodeSharePayload } from '../store.js';
-
-function compressAdminQrFile(file, maxDim = 520) {
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        let { width, height } = img;
-        if (width > maxDim || height > maxDim) {
-          if (width >= height) {
-            height = Math.round((height * maxDim) / width);
-            width = maxDim;
-          } else {
-            width = Math.round((width * maxDim) / height);
-            height = maxDim;
-          }
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL('image/jpeg', 0.86));
-      };
-      img.onerror = () => resolve(reader.result);
-      img.src = reader.result;
-    };
-    reader.readAsDataURL(file);
-  });
-}
+import { store, showToast, buildInvitationSlug, encodeSharePayload, compressImageFile } from '../store.js';
 
 const adminViewState = {
   fromDate: '',
@@ -100,6 +71,12 @@ export function renderAdminPanelPage(container) {
   const analytics = authOrders.getBusinessAnalytics(adminViewState.fromDate, adminViewState.toDate);
   const pendingCount = orders.filter((o) => !o.paymentReceived || o.status === 'pending_payment').length;
   const rechargePendingCount = orders.filter((o) => o.rechargePending).length;
+  const pendingRequests = orders
+    .filter((o) => !o.paymentReceived || o.rechargePending || o.status === 'pending_payment')
+    .sort((a, b) => {
+      const score = (o) => (o.rechargePending ? 3 : o.paymentScreenshot ? 2 : (o.utrNumber && o.utrNumber !== 'PENDING-UTR' ? 1 : 0));
+      return score(b) - score(a);
+    });
   const exhaustedCount = orders.filter((o) => o.paymentReceived && (o.viewCount || 0) >= (o.maxViews || cfg.viewsPerPack)).length;
   const rangeLabel = (adminViewState.fromDate || adminViewState.toDate)
     ? `${adminViewState.fromDate || 'सुरुवात'} → ${adminViewState.toDate || 'आज'}`
@@ -168,7 +145,106 @@ export function renderAdminPanelPage(container) {
               ${lang === 'en' ? 'Admin Panel — Charges, QR, 500-View Quota & Edits' : 'Admin Panel — ₹४९९ दर, QR, ५०० व्ह्यूज व पूर्ण एडिट नियंत्रण'}
             </h1>
           </div>
-          <a href="#/create" class="btn btn-primary">➕ ${lang === 'en' ? 'Create New Patrika' : 'नवीन पत्रिका तयार करा'}</a>
+          <div style="display:flex;flex-wrap:wrap;gap:0.6rem;align-items:center;">
+            <button type="button" id="adm-refresh-cloud" class="btn btn-outline btn-sm">🔄 ${lang === 'en' ? 'Sync Latest Requests' : 'नवीन विनंत्या तपासा'}</button>
+            <a href="#/create" class="btn btn-primary">➕ ${lang === 'en' ? 'Create New Patrika' : 'नवीन पत्रिका तयार करा'}</a>
+          </div>
+        </div>
+
+        <!-- Pending Customer Registration & Payment Screenshot (SS) Verification Queue -->
+        <div class="studio-panel" style="margin-bottom:1.35rem;border:2px solid ${pendingRequests.length ? 'var(--mp-primary)' : 'var(--mp-border)'};background:${pendingRequests.length ? 'linear-gradient(135deg, rgba(107,18,40,0.03), rgba(201,151,44,0.08))' : '#fff'};">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.65rem;margin-bottom:0.85rem;">
+            <div>
+              <h3 style="margin:0;font-size:1.08rem;color:var(--mp-primary);">
+                🔔 ${lang === 'en'
+                  ? `Customer Registration & Payment SS Requests (${pendingRequests.length})`
+                  : `नवीन ग्राहक नोंदणी व पेमेंट स्क्रीनशॉट (SS) मंजुरी विनंत्या (${pendingRequests.length})`}
+              </h3>
+              <small class="text-muted">
+                ${lang === 'en'
+                  ? 'Registered customers appear here immediately. Check customer Payment Screenshot (SS) or WhatsApp confirmation, then click Approve to unlock their access.'
+                  : 'ग्राहकाने नोंदणी करताच विनंती इथे दिसेल. पेमेंट स्क्रीनशॉट (SS) किंवा WhatsApp खात्री तपासून "Approve" दाबताच ग्राहकाचा अ‍ॅक्सेस सुरू होईल.'}
+              </small>
+            </div>
+          </div>
+
+          ${pendingRequests.length === 0 ? `
+            <div style="padding:0.75rem 1rem;border-radius:10px;background:rgba(22,163,74,0.08);color:#166534;font-weight:700;font-size:0.86rem;">
+              ✅ ${lang === 'en' ? 'All customer registrations and payment requests are verified!' : 'सध्या सर्व ग्राहक नोंदणी व पेमेंट विनंत्या पूर्ण झाल्या आहेत.'}
+            </div>
+          ` : `
+            <div style="display:grid;gap:0.85rem;">
+              ${pendingRequests.map((req) => {
+                const tpl = getTemplateBySlug(req.templateSlug);
+                const tplName = lang === 'en' ? tpl.nameEn : tpl.nameMr;
+                const ssKind = req.rechargePending ? 'recharge' : 'payment';
+                const ssImg = req.rechargePending ? req.rechargeScreenshot : req.paymentScreenshot;
+                const hasUtr = Boolean((req.rechargePending ? req.rechargeUtr : req.utrNumber) && !String(req.utrNumber || '').startsWith('PENDING'));
+                const waDigits = String(req.ownerPhone || '').replace(/\D/g, '');
+                const waHref = waDigits
+                  ? `https://wa.me/${waDigits.length === 10 ? '91' + waDigits : waDigits}?text=${encodeURIComponent(`नमस्कार ${req.ownerName}, मंगलपत्रिका (${req.id}) संदर्भात तुमची नोंदणी व पेमेंट विनंती प्राप्त झाली आहे.`)}`
+                  : '';
+
+                const reqBadge = req.rechargePending
+                  ? `<span class="badge badge-hot">🔋 ${lang === 'en' ? `Recharge Request (₹${cfg.rechargePrice})` : `रिचार्ज विनंती (₹${cfg.rechargePrice})`}</span>`
+                  : ssImg || hasUtr
+                  ? `<span class="badge badge-gold">📸 ${lang === 'en' ? 'Payment SS / UTR Received — Ready to Approve' : 'पेमेंट SS / UTR प्राप्त — तपासून मंजूर करा'}</span>`
+                  : `<span class="badge badge-soft">📝 ${lang === 'en' ? 'Registered — Awaiting Payment SS' : 'नोंदणी पूर्ण — पेमेंट SS प्रतीक्षेत'}</span>`;
+
+                return `
+                  <div style="display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:center;padding:0.95rem 1.05rem;border-radius:12px;background:#fff;border:1.5px solid ${ssImg || req.rechargePending ? 'var(--mp-gold)' : 'var(--mp-border)'};">
+                    <div>
+                      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.45rem;margin-bottom:0.35rem;">
+                        <strong style="font-size:1rem;color:var(--mp-primary);">${req.ownerName}</strong>
+                        ${reqBadge}
+                      </div>
+                      <div style="font-size:0.82rem;color:var(--mp-text-muted);line-height:1.55;">
+                        📱 <strong>${req.ownerPhone || '—'}</strong> • ✉️ ${req.ownerEmail}<br/>
+                        🆔 Order: <strong>${req.id}</strong> • 🎨 ${tplName} • 💰 <strong>₹${req.rechargePending ? cfg.rechargePrice : req.amount}</strong> • 🧾 UTR: <code>${(req.rechargePending ? req.rechargeUtr : req.utrNumber) || (lang === 'en' ? 'Not submitted' : 'अजून नाही')}</code><br/>
+                        🕒 ${lang === 'en' ? 'Registered:' : 'नोंदणी वेळ:'} ${formatAdminDate(req.createdAt, lang, true)}
+                      </div>
+                      <div style="display:flex;flex-wrap:wrap;gap:0.45rem;margin-top:0.65rem;">
+                        ${!req.paymentReceived ? `
+                          <button type="button" class="btn btn-primary btn-sm" data-approve="${req.id}">
+                            ✅ ${lang === 'en' ? 'Confirm SS & Approve Request' : 'SS तपासून विनंती मंजूर करा'}
+                          </button>
+                        ` : ''}
+                        ${req.rechargePending ? `
+                          <button type="button" class="btn btn-primary btn-sm" data-recharge="${req.id}">
+                            🔋 ${lang === 'en' ? `Verify Recharge SS & Add +${cfg.viewsPerPack} Views` : `रिचार्ज SS तपासून +${cfg.viewsPerPack} व्ह्यूज द्या`}
+                          </button>
+                        ` : ''}
+                        ${ssImg ? `
+                          <button type="button" class="btn btn-royal btn-sm" data-view-ss="${req.id}" data-ss-kind="${ssKind}">
+                            🔍 ${lang === 'en' ? 'View Payment SS' : 'पेमेंट SS पहा'}
+                          </button>
+                        ` : ''}
+                        ${waHref ? `
+                          <a href="${waHref}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">
+                            💬 ${lang === 'en' ? 'WhatsApp Customer' : 'ग्राहकाला WhatsApp'}
+                          </a>
+                        ` : ''}
+                        <button type="button" class="btn btn-ghost btn-sm" data-del-ord="${req.id}" title="Remove request">🗑️</button>
+                      </div>
+                    </div>
+
+                    <div style="text-align:center;">
+                      ${ssImg ? `
+                        <button type="button" data-view-ss="${req.id}" data-ss-kind="${ssKind}" style="border:2px solid var(--mp-gold);border-radius:10px;padding:3px;background:#fff;cursor:pointer;">
+                          <img src="${ssImg}" alt="Customer Payment SS" style="width:84px;height:104px;object-fit:cover;border-radius:7px;display:block;" />
+                          <span style="display:block;font-size:0.68rem;font-weight:700;color:var(--mp-primary);margin-top:2px;">🔍 Zoom SS</span>
+                        </button>
+                      ` : `
+                        <div style="width:92px;padding:0.65rem 0.45rem;border-radius:10px;border:1px dashed var(--mp-border);background:var(--mp-bg-100);font-size:0.72rem;color:var(--mp-text-muted);">
+                          ${lang === 'en' ? 'No SS uploaded yet (or sent on WhatsApp)' : 'SS अपलोड नाही (WhatsApp तपासा)'}
+                        </div>
+                      `}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
         </div>
 
         <!-- CA / Auditor Date-Range Business Calculator & Export Bar -->
@@ -611,6 +687,11 @@ export function renderAdminPanelPage(container) {
                       <button type="button" class="btn btn-outline btn-sm" data-toggle-wa="${ord.id}">
                         💬 ${ord.whatsappAllowed ? (lang === 'en' ? 'Revoke WhatsApp' : 'WhatsApp बंद') : (lang === 'en' ? 'Allow WhatsApp' : 'WhatsApp सुरू')}
                       </button>
+                      ${ord.paymentScreenshot ? `
+                        <button type="button" class="btn btn-outline btn-sm" data-view-ss="${ord.id}" data-ss-kind="payment">
+                          🖼️ ${lang === 'en' ? 'Payment SS' : 'पेमेंट SS'}
+                        </button>
+                      ` : ''}
                       <a href="${liveLink}" class="btn btn-outline btn-sm">
                         👁️ ${lang === 'en' ? 'View Live' : 'पत्रिका पहा'}
                       </a>
@@ -709,7 +790,7 @@ export function renderAdminPanelPage(container) {
   container.querySelector('#adm-qr-upload')?.addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const dataUri = await compressAdminQrFile(file, 520);
+    const dataUri = await compressImageFile(file, 520, 0.86);
     authOrders.adminUpdateSettings({ merchantQrImage: dataUri });
     showToast(lang === 'en' ? 'Merchant Payment QR uploaded!' : 'Admin पेमेंट QR फोटो अपलोड झाला! 📱');
     renderAdminPanelPage(container);
@@ -718,6 +799,74 @@ export function renderAdminPanelPage(container) {
   container.querySelector('#adm-qr-clear')?.addEventListener('click', () => {
     authOrders.adminUpdateSettings({ merchantQrImage: '' });
     renderAdminPanelPage(container);
+  });
+
+  container.querySelector('#adm-refresh-cloud')?.addEventListener('click', async () => {
+    await authOrders.hydrateFromCloud();
+    showToast(lang === 'en' ? 'Synced latest customer requests from cloud!' : 'नवीन ग्राहक नोंदणी व पेमेंट विनंत्या सिंक झाल्या! 🔄');
+    renderAdminPanelPage(container);
+  });
+
+  // Payment Screenshot (SS) Lightbox Preview Modal
+  container.querySelectorAll('[data-view-ss]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const ord = authOrders.getOrderById(btn.dataset.viewSs);
+      if (!ord) return;
+      const isRecharge = btn.dataset.ssKind === 'recharge';
+      const imgSrc = isRecharge ? ord.rechargeScreenshot : ord.paymentScreenshot;
+      if (!imgSrc) return;
+
+      document.getElementById('adm-ss-modal')?.remove();
+      const modal = document.createElement('div');
+      modal.id = 'adm-ss-modal';
+      modal.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,10,12,0.82);display:flex;align-items:center;justify-content:center;padding:1rem;';
+      modal.innerHTML = `
+        <div style="background:#fff;border-radius:16px;max-width:460px;width:100%;max-height:92vh;overflow:auto;padding:1.15rem;box-shadow:0 24px 60px rgba(0,0,0,0.4);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.7rem;">
+            <strong style="color:var(--mp-primary);font-size:1rem;">
+              📸 ${isRecharge ? (lang === 'en' ? 'Recharge Payment Screenshot' : 'रिचार्ज पेमेंट स्क्रीनशॉट') : (lang === 'en' ? 'Customer Payment Screenshot' : 'ग्राहक पेमेंट स्क्रीनशॉट (SS)')}
+            </strong>
+            <button type="button" id="adm-ss-close" class="btn btn-ghost btn-sm">✕</button>
+          </div>
+          <div style="font-size:0.82rem;color:var(--mp-text-muted);margin-bottom:0.75rem;line-height:1.5;">
+            <strong>${ord.ownerName}</strong> (${ord.ownerPhone || ord.ownerEmail})<br/>
+            Order: <code>${ord.id}</code> • ₹${isRecharge ? cfg.rechargePrice : ord.amount} • UTR: <code>${(isRecharge ? ord.rechargeUtr : ord.utrNumber) || '—'}</code>
+          </div>
+          <img src="${imgSrc}" alt="Payment Screenshot" style="width:100%;max-height:58vh;object-fit:contain;border-radius:10px;border:1px solid var(--mp-border);background:#f9f6f2;margin-bottom:0.85rem;" />
+          <div style="display:flex;flex-wrap:wrap;gap:0.55rem;justify-content:flex-end;">
+            ${!isRecharge && !ord.paymentReceived ? `
+              <button type="button" id="adm-ss-approve-now" class="btn btn-primary btn-sm">
+                ✅ ${lang === 'en' ? 'Confirm SS & Approve Request' : 'SS तपासून मंजूर करा'}
+              </button>
+            ` : ''}
+            ${isRecharge && ord.rechargePending ? `
+              <button type="button" id="adm-ss-recharge-now" class="btn btn-primary btn-sm">
+                🔋 ${lang === 'en' ? `Confirm SS & Add +${cfg.viewsPerPack} Views` : `SS तपासून +${cfg.viewsPerPack} व्ह्यूज द्या`}
+              </button>
+            ` : ''}
+            <button type="button" id="adm-ss-close-btn" class="btn btn-outline btn-sm">${lang === 'en' ? 'Close' : 'बंद करा'}</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+
+      const closeModal = () => modal.remove();
+      modal.addEventListener('click', (ev) => { if (ev.target === modal) closeModal(); });
+      modal.querySelector('#adm-ss-close')?.addEventListener('click', closeModal);
+      modal.querySelector('#adm-ss-close-btn')?.addEventListener('click', closeModal);
+      modal.querySelector('#adm-ss-approve-now')?.addEventListener('click', () => {
+        authOrders.adminApprovePayment(ord.id);
+        closeModal();
+        showToast(lang === 'en' ? 'SS confirmed & customer access unlocked! ✅' : 'SS तपासून ग्राहकाला अ‍ॅक्सेस मंजूर केला! ✅');
+        renderAdminPanelPage(container);
+      });
+      modal.querySelector('#adm-ss-recharge-now')?.addEventListener('click', () => {
+        authOrders.adminApproveRecharge(ord.id);
+        closeModal();
+        showToast(lang === 'en' ? `Added +${cfg.viewsPerPack} views recharge! 🔋` : `+${cfg.viewsPerPack} व्ह्यूज रिचार्ज मंजूर केले! 🔋`);
+        renderAdminPanelPage(container);
+      });
+    });
   });
 
   // Date-Range Calculator & Presets

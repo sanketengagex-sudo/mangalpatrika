@@ -5,7 +5,7 @@ import { generateUpiQrSvg } from '../svg-art.js';
 import { generateWhatsAppInvite } from '../ai-wishes.js';
 import { saveCustomMusic, loadCustomMusic, clearCustomMusic } from '../music-storage.js';
 import { patrikaAudio } from '../audio.js';
-import { store, showToast, buildInvitationSlug, buildShareInviteUrl } from '../store.js';
+import { store, showToast, buildInvitationSlug, buildShareInviteUrl, compressImageFile } from '../store.js';
 import { authOrders } from '../auth-orders.js';
 
 export function renderCreateStudioPage(container, queryParams = {}) {
@@ -104,24 +104,42 @@ export function renderCreateStudioPage(container, queryParams = {}) {
           </div>
         ` : (!isAdmin && (!myOrder || !myOrder.paymentReceived)) ? `
           <div class="studio-panel" style="margin-bottom:1.15rem;border:2px solid var(--mp-gold);background:var(--mp-gold-soft);">
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.25rem;align-items:center;">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.25rem;align-items:center;">
               <div>
                 <span class="badge badge-primary" style="margin-bottom:0.45rem;">💳 ₹${cfg.templatePrice} ${lang === 'en' ? 'Per Template' : 'प्रति टेम्पलेट'} • ${cfg.viewsPerPack} ${lang === 'en' ? 'Views' : 'व्ह्यूज'}</span>
                 <div style="font-weight:800;font-size:1.02rem;color:var(--mp-primary);">
-                  ${myOrder
-                    ? (lang === 'en' ? `Order ${myOrder.id}: Awaiting Admin Payment Verification` : `ऑर्डर ${myOrder.id}: QR पेमेंट पडताळणी प्रलंबित`)
-                    : (lang === 'en' ? `Pay ₹${cfg.templatePrice} on QR to Unlock 1-Time Template Edit` : `हे टेम्पलेट वापरण्यासाठी आधी QR वर ₹${cfg.templatePrice} पेमेंट करा`)}
+                  ${(myOrder && (myOrder.paymentScreenshot || (myOrder.utrNumber && myOrder.utrNumber !== 'PENDING-UTR')))
+                    ? (lang === 'en' ? `Request ${myOrder.id}: Payment SS Sent — Awaiting Admin Approval` : `विनंती ${myOrder.id}: पेमेंट स्क्रीनशॉट पाठवला आहे — Admin मंजुरीच्या प्रतीक्षेत`)
+                    : (lang === 'en' ? `Pay ₹${cfg.templatePrice} on QR & Upload Payment Screenshot (SS)` : `नोंदणी पूर्ण! आता QR वर ₹${cfg.templatePrice} भरून पेमेंट स्क्रीनशॉट (SS) अपलोड करा`)}
                 </div>
                 <p class="text-muted" style="font-size:0.84rem;line-height:1.6;margin:0.45rem 0 0.75rem;">
                   ${lang === 'en'
-                    ? `1. Scan the QR or pay ₹${cfg.templatePrice} to <strong>${cfg.merchantUpiId}</strong>.<br>2. Enter UTR/Ref below & submit.<br>3. Once Admin confirms receipt, editing unlocks <strong>once</strong> (${cfg.viewsPerPack} guest views included). Afterward Admin holds all edit rights.`
-                    : `१. बाजूचा QR स्कॅन करून <strong>${cfg.merchantUpiId}</strong> वर ₹${cfg.templatePrice} भरा.<br>२. खालील बॉक्समध्ये UPI / UTR नंबर टाकून सबमिट करा.<br>३. Admin ला पेमेंट मिळताच तुम्हाला हे टेम्पलेट <strong>फक्त १ वेळा एडिट</strong> करता येईल (${cfg.viewsPerPack} ग्राहक व्ह्यूजसह), त्यानंतर सर्व अधिकार Admin कडे राहतील.`}
+                    ? `1. Scan the QR or pay ₹${cfg.templatePrice} to <strong>${cfg.merchantUpiId}</strong>.<br>2. Upload your <strong>Payment Screenshot (SS)</strong> below (and UTR if handy).<br>3. Once Admin confirms receipt, your 1-time template edit unlocks automatically!`
+                    : `१. बाजूचा QR स्कॅन करून <strong>${cfg.merchantUpiId}</strong> वर ₹${cfg.templatePrice} भरा.<br>२. खाली <strong>पेमेंट स्क्रीनशॉट (SS)</strong> अपलोड करा (आणि असल्यास UTR टाका).<br>३. Admin ने स्क्रीनशॉट तपासून मंजुरी देताच तुम्हाला <strong>१ वेळा एडिट</strong> व ${cfg.viewsPerPack} ग्राहक व्ह्यूज सुरू होतील!`}
                 </p>
-                <form id="studio-submit-payment-form" style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
-                  <input type="text" id="studio-utr-input" class="form-input" style="width:210px;background:#fff;" required value="${myOrder?.utrNumber || ''}" placeholder="${lang === 'en' ? 'Enter UPI / UTR Ref No.' : 'UPI / UTR नंबर टाका'}" />
-                  <button type="submit" class="btn btn-primary btn-sm">
-                    💳 ${myOrder ? (lang === 'en' ? 'Update UTR' : 'पेमेंट अपडेट करा') : (lang === 'en' ? `Submit ₹${cfg.templatePrice} Payment` : `₹${cfg.templatePrice} पेमेंट सबमिट करा`)}
-                  </button>
+                <form id="studio-submit-payment-form" style="display:grid;gap:0.6rem;">
+                  <div style="display:flex;flex-wrap:wrap;gap:0.55rem;align-items:center;">
+                    <label class="btn btn-outline btn-sm" style="background:#fff;cursor:pointer;margin:0;">
+                      📸 ${lang === 'en' ? 'Upload Payment SS (Image)' : 'पेमेंट स्क्रीनशॉट (SS) निवडा'}
+                      <input type="file" id="studio-pay-ss-input" accept="image/*" style="display:none;" />
+                    </label>
+                    <input type="text" id="studio-utr-input" class="form-input" style="width:205px;background:#fff;" value="${myOrder?.utrNumber && myOrder.utrNumber !== 'SS-UPLOADED' ? myOrder.utrNumber : ''}" placeholder="${lang === 'en' ? 'UTR / Ref No. (Optional)' : 'UPI / UTR नंबर (ऐच्छिक)'}" />
+                  </div>
+                  <div id="studio-pay-ss-preview-wrap" style="display:${myOrder?.paymentScreenshot ? 'flex' : 'none'};align-items:center;gap:0.6rem;background:#fff;padding:0.45rem 0.65rem;border-radius:10px;border:1px solid var(--mp-border);">
+                    <img id="studio-pay-ss-preview" src="${myOrder?.paymentScreenshot || ''}" alt="Payment SS" style="width:52px;height:52px;object-fit:cover;border-radius:6px;border:1px solid var(--mp-border);" />
+                    <span style="font-size:0.78rem;font-weight:700;color:#15803d;">✅ ${lang === 'en' ? 'Payment Screenshot Ready' : 'पेमेंट स्क्रीनशॉट अपलोड झाला'}</span>
+                  </div>
+                  <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
+                    <button type="submit" class="btn btn-primary btn-sm">
+                      📤 ${lang === 'en' ? 'Submit SS & Request Approval' : 'पेमेंट SS व विनंती पाठवा'}
+                    </button>
+                    <button type="button" id="studio-check-approval" class="btn btn-outline btn-sm" style="background:#fff;">
+                      🔄 ${lang === 'en' ? 'Check Approval Status' : 'मंजुरी तपासा'}
+                    </button>
+                    <a id="studio-wa-ss-link" href="https://wa.me/${String(cfg.supportWhatsapp || '919800000001').replace(/\D/g, '')}?text=${encodeURIComponent(`नमस्कार, मी मंगलपत्रिका साठी ₹${cfg.templatePrice} पेमेंट केले आहे.\nनाव: ${currentUser.name}\nEmail: ${currentUser.email}\nOrder ID: ${myOrder?.id || 'New'}\nUTR: ${myOrder?.utrNumber || 'SS Attached'}\nकृपया पेमेंट स्क्रीनशॉट तपासून माझी विनंती मंजूर करा.`)}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">
+                      💬 ${lang === 'en' ? 'Also Send SS on WhatsApp' : 'WhatsApp वरही SS पाठवा'}
+                    </a>
+                  </div>
                 </form>
               </div>
               <div style="text-align:center;background:#fff;padding:0.9rem;border-radius:12px;border:1px solid var(--mp-border);max-width:220px;margin:0 auto;">
@@ -167,9 +185,18 @@ export function renderCreateStudioPage(container, queryParams = {}) {
                     : `वापरलेले ग्राहक व्ह्यूज: <strong>${viewUsed} / ${viewMax}</strong>. ${myOrder.rechargePending ? `⏳ तुमची रिचार्ज विनंती (UTR: ${myOrder.rechargeUtr}) Admin मंजुरीच्या प्रतीक्षेत आहे.` : `${viewMax} नंतर पुढेही लिंक सुरू ठेवण्यासाठी बाजूचा QR स्कॅन करून ₹${cfg.rechargePrice} रिचार्ज (+${cfg.viewsPerPack} व्ह्यूज) करा.`}`}
                 </div>
                 <form id="studio-recharge-form" style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
-                  <input type="text" id="studio-recharge-utr" class="form-input" style="width:190px;" required placeholder="${lang === 'en' ? `Recharge UTR (₹${cfg.rechargePrice})` : `रिचार्ज UTR (₹${cfg.rechargePrice})`}" />
+                  <label class="btn btn-outline btn-sm" style="cursor:pointer;margin:0;">
+                    📸 ${lang === 'en' ? 'Upload Recharge SS' : 'रिचार्ज SS निवडा'}
+                    <input type="file" id="studio-recharge-ss-input" accept="image/*" style="display:none;" />
+                  </label>
+                  <input type="text" id="studio-recharge-utr" class="form-input" style="width:175px;" placeholder="${lang === 'en' ? `UTR (Optional)` : `UTR (ऐच्छिक)`}" />
                   <button type="submit" class="btn btn-primary btn-sm">🔋 ${lang === 'en' ? `Submit ₹${cfg.rechargePrice} Recharge` : `₹${cfg.rechargePrice} रिचार्ज सबमिट करा`}</button>
+                  <button type="button" id="studio-check-approval" class="btn btn-ghost btn-sm">🔄 ${lang === 'en' ? 'Refresh Status' : 'स्थिती तपासा'}</button>
                 </form>
+                <div id="studio-recharge-ss-preview-wrap" style="display:${myOrder?.rechargeScreenshot ? 'flex' : 'none'};align-items:center;gap:0.5rem;margin-top:0.5rem;">
+                  <img id="studio-recharge-ss-preview" src="${myOrder?.rechargeScreenshot || ''}" alt="Recharge SS" style="width:44px;height:44px;object-fit:cover;border-radius:6px;border:1px solid var(--mp-border);" />
+                  <span style="font-size:0.76rem;color:#15803d;font-weight:700;">✅ ${lang === 'en' ? 'Recharge SS Ready' : 'रिचार्ज स्क्रीनशॉट तयार'}</span>
+                </div>
               </div>
               <div style="text-align:center;background:var(--mp-bg-100);padding:0.75rem;border-radius:10px;border:1px solid var(--mp-border);max-width:190px;margin:0 auto;">
                 ${qrHtml}
@@ -551,37 +578,6 @@ export function renderCreateStudioPage(container, queryParams = {}) {
     showToast(lang === 'en' ? 'Template sample loaded!' : 'नमुना माहिती भरली गेली!');
   });
 
-  // Image compressor helper (used for 9 gallery photos + Groom/Bride QR images)
-  function compressImageFile(file, maxDim = 900) {
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-          let { width, height } = img;
-          if (width > maxDim || height > maxDim) {
-            if (width >= height) {
-              height = Math.round((height * maxDim) / width);
-              width = maxDim;
-            } else {
-              width = Math.round((width * maxDim) / height);
-              height = maxDim;
-            }
-          }
-          const canvas = document.createElement('canvas');
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, width, height);
-          resolve(canvas.toDataURL('image/jpeg', 0.84));
-        };
-        img.onerror = () => resolve(reader.result);
-        img.src = reader.result;
-      };
-      reader.readAsDataURL(file);
-    });
-  }
-
   // Groom & Bride QR Image Uploads
   function bindQrUpload(inputId, clearId, fieldName, labelText) {
     container.querySelector(inputId)?.addEventListener('change', async (e) => {
@@ -655,17 +651,46 @@ export function renderCreateStudioPage(container, queryParams = {}) {
     showToast(lang === 'en' ? `UPI Copied: ${cfg.merchantUpiId}` : `Merchant UPI कॉपी झाला: ${cfg.merchantUpiId}`);
   });
 
-  // Payment Submission for Admin Approval
+  // Payment Screenshot (SS) Upload & Submission for Admin Confirmation
+  let pendingPayScreenshot = myOrder?.paymentScreenshot || '';
+  container.querySelector('#studio-pay-ss-input')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    pendingPayScreenshot = await compressImageFile(file, 900, 0.82);
+    const wrap = container.querySelector('#studio-pay-ss-preview-wrap');
+    const img = container.querySelector('#studio-pay-ss-preview');
+    if (img) img.src = pendingPayScreenshot;
+    if (wrap) wrap.style.display = 'flex';
+    showToast(lang === 'en' ? 'Payment screenshot attached! Now click Submit.' : 'पेमेंट स्क्रीनशॉट निवडला! आता पाठवा बटण दाबा. 📸');
+  });
+
   container.querySelector('#studio-submit-payment-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
-    const utr = container.querySelector('#studio-utr-input')?.value || '';
-    const ord = authOrders.submitOrderForApproval(store.state.custom, utr);
+    const utr = container.querySelector('#studio-utr-input')?.value?.trim() || '';
+    if (!utr && !pendingPayScreenshot) {
+      showToast(lang === 'en'
+        ? 'Please upload Payment Screenshot (SS) or enter UTR number.'
+        : 'कृपया पेमेंट स्क्रीनशॉट (SS) अपलोड करा किंवा UTR नंबर टाका.');
+      return;
+    }
+    const ord = authOrders.submitOrderForApproval(store.state.custom, utr, pendingPayScreenshot);
     if (ord) {
       showToast(lang === 'en'
-        ? `₹${cfg.templatePrice} Payment Ref submitted (${ord.id}). Waiting for Admin approval.`
-        : `₹${cfg.templatePrice} पेमेंट तपशील सबमिट झाले (${ord.id}). Admin ला पेमेंट मिळाल्यावर १ वेळा एडिट सुरू होईल.`);
+        ? `Payment SS & Request sent to Admin (${ord.id}). Waiting for Admin approval.`
+        : `पेमेंट स्क्रीनशॉट व विनंती Admin कडे पाठवली (${ord.id}). Admin कडून मंजुरी मिळताच पत्रिका सुरू होईल.`);
       renderCreateStudioPage(container, queryParams);
     }
+  });
+
+  container.querySelector('#studio-check-approval')?.addEventListener('click', async () => {
+    await authOrders.hydrateFromCloud();
+    const latest = authOrders.getMyLatestOrder();
+    if (latest?.paymentReceived && !latest?.rechargePending) {
+      showToast(lang === 'en' ? 'Approved! Your access is now unlocked! ✅' : 'मंजुरी मिळाली! आता तुमचा अ‍ॅक्सेस सुरू झाला आहे! ✅');
+    } else {
+      showToast(lang === 'en' ? 'Still awaiting Admin SS verification.' : 'अजून Admin कडून पेमेंट SS तपासणी सुरू आहे.');
+    }
+    renderCreateStudioPage(container, queryParams);
   });
 
   // Customer 1-Time Final Save & Lock to Admin
@@ -683,15 +708,31 @@ export function renderCreateStudioPage(container, queryParams = {}) {
   container.querySelector('#studio-save-onetime-top')?.addEventListener('click', handleOneTimeSave);
   container.querySelector('#studio-save-onetime-bottom')?.addEventListener('click', handleOneTimeSave);
 
-  // Customer Recharge Request after 500 views
+  // Customer Recharge Request with SS/UTR after 500 views
+  let pendingRechargeScreenshot = myOrder?.rechargeScreenshot || '';
+  container.querySelector('#studio-recharge-ss-input')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    pendingRechargeScreenshot = await compressImageFile(file, 900, 0.82);
+    const wrap = container.querySelector('#studio-recharge-ss-preview-wrap');
+    const img = container.querySelector('#studio-recharge-ss-preview');
+    if (img) img.src = pendingRechargeScreenshot;
+    if (wrap) wrap.style.display = 'flex';
+    showToast(lang === 'en' ? 'Recharge SS attached!' : 'रिचार्ज स्क्रीनशॉट निवडला! 📸');
+  });
+
   container.querySelector('#studio-recharge-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
-    const rUtr = container.querySelector('#studio-recharge-utr')?.value || '';
-    const ord = authOrders.submitRechargeRequest(myOrder?.id, rUtr);
+    const rUtr = container.querySelector('#studio-recharge-utr')?.value?.trim() || '';
+    if (!rUtr && !pendingRechargeScreenshot) {
+      showToast(lang === 'en' ? 'Please attach Recharge SS or enter UTR.' : 'कृपया रिचार्ज SS किंवा UTR टाका.');
+      return;
+    }
+    const ord = authOrders.submitRechargeRequest(myOrder?.id, rUtr, pendingRechargeScreenshot);
     if (ord) {
       showToast(lang === 'en'
-        ? `Recharge UTR (${rUtr}) submitted! Admin will add +${cfg.viewsPerPack} views.`
-        : `रिचार्ज UTR (${rUtr}) सबमिट झाला! Admin कडून +${cfg.viewsPerPack} व्ह्यूज जोडले जातील.`);
+        ? `Recharge request submitted! Admin will add +${cfg.viewsPerPack} views after SS check.`
+        : `रिचार्ज SS व विनंती सबमिट झाली! Admin कडून +${cfg.viewsPerPack} व्ह्यूज जोडले जातील.`);
       renderCreateStudioPage(container, queryParams);
     }
   });

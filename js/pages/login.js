@@ -148,7 +148,9 @@ export function renderLoginPage(container, redirectAfter = '') {
         errEl.style.display = 'block';
         return;
       }
-      showToast(lang === 'en' ? 'Account created!' : 'खाते तयार झाले!');
+      showToast(lang === 'en'
+        ? 'Account created & request sent to Admin! Upload payment screenshot to unlock.'
+        : 'नोंदणी पूर्ण व विनंती Admin कडे पाठवली आहे! आता पेमेंट स्क्रीनशॉट अपलोड करा.');
       window.location.hash = redirectAfter || '#/create';
     });
   }
