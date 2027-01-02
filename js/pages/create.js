@@ -144,8 +144,7 @@ export function renderCreateStudioPage(container, queryParams = {}) {
               </div>
               <div style="text-align:center;background:#fff;padding:0.9rem;border-radius:12px;border:1px solid var(--mp-border);max-width:220px;margin:0 auto;">
                 ${qrHtml}
-                <div style="font-size:0.78rem;font-weight:700;color:var(--mp-primary);margin-top:0.45rem;">${cfg.merchantName}</div>
-                <div style="font-size:0.74rem;color:var(--mp-text-muted);margin:0.15rem 0 0.45rem;">${cfg.merchantUpiId}</div>
+                <div style="font-size:0.74rem;color:var(--mp-text-muted);margin:0.45rem 0 0.45rem;">${cfg.merchantUpiId}</div>
                 <button type="button" id="studio-copy-merchant-upi" class="btn btn-outline btn-sm" style="width:100%;">📋 ${lang === 'en' ? 'Copy UPI ID' : 'UPI आयडी कॉपी करा'}</button>
               </div>
             </div>
@@ -648,7 +647,7 @@ export function renderCreateStudioPage(container, queryParams = {}) {
   // Copy Merchant UPI ID
   container.querySelector('#studio-copy-merchant-upi')?.addEventListener('click', () => {
     navigator.clipboard?.writeText(cfg.merchantUpiId);
-    showToast(lang === 'en' ? `UPI Copied: ${cfg.merchantUpiId}` : `Merchant UPI कॉपी झाला: ${cfg.merchantUpiId}`);
+    showToast(lang === 'en' ? `UPI Copied: ${cfg.merchantUpiId}` : `UPI आयडी कॉपी झाला: ${cfg.merchantUpiId}`);
   });
 
   // Payment Screenshot (SS) Upload & Submission for Admin Confirmation
