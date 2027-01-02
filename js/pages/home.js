@@ -1,7 +1,9 @@
 // Homepage — Elevated 12-Section Indian Wedding Patrika Landing Page
 import { t } from '../i18n.js';
 import { TEMPLATES } from '../templates-data.js';
+import { PREMIUM_VIDEO_TEMPLATES } from '../premium-videos-data.js';
 import { renderTemplateMiniArtwork, renderTemplateGridCard } from '../components/invitation-renderer.js';
+import { renderPremiumPosterArt } from './premium.js';
 import { store } from '../store.js';
 
 export function renderHomePage(container) {
@@ -122,6 +124,50 @@ export function renderHomePage(container) {
 
         <div style="text-align:center;margin-top:1.5rem;">
           <a href="#/templates" class="btn btn-royal">${t(lang, 'browseTemplates')} (${TEMPLATES.length}) →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2B. Separate Premium Video Section (Caricature, 3D Palace & AI Cartoon — Starting ₹999/-) -->
+    <section class="section" style="padding-top:1rem;">
+      <div class="container">
+        <div class="studio-panel" style="border:2px solid var(--mp-gold);background:linear-gradient(135deg, rgba(201,151,44,0.09), rgba(107,18,40,0.04));">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:1rem;margin-bottom:1.35rem;">
+            <div>
+              <span class="badge badge-gold" style="margin-bottom:0.45rem;">🎬 ${lang === 'en' ? 'New Premium Section · Starts ₹999/- per template' : 'नवीन प्रीमियम विभाग · प्रति टेम्पलेट ₹९९९/- पासून'}</span>
+              <h2 class="section-title" style="text-align:left;margin:0;font-size:clamp(1.35rem,2.5vw,1.9rem);">
+                ${lang === 'en' ? 'Caricature, 3D Palace & AI Cartoon Video Invites' : 'कॅरिकेचर, ३D महाल व AI कार्टून व्हिडिओ लग्नपत्रिका'}
+              </h2>
+              <p class="text-muted" style="margin:0.35rem 0 0;font-size:0.9rem;">
+                ${lang === 'en'
+                  ? 'Vertical 9:16 WhatsApp Reels with Ganesh/Shiv AI openings, temple doors, 3D CGI halls & illustrated couple caricatures.'
+                  : 'WhatsApp व Reels साठी ९:१६ उभ्या आकारातील बाळगणेश/शिव अ‍ॅनिमेशन, दार उघडणारे महाल, ३D वॉकथ्रू व जोडीचे कॅरिकेचर व्हिडिओ.'}
+              </p>
+            </div>
+            <a href="#/premium" class="btn btn-primary">🎬 ${lang === 'en' ? `Explore All ${PREMIUM_VIDEO_TEMPLATES.length} Video Samples (₹999+)` : `सर्व ${PREMIUM_VIDEO_TEMPLATES.length} व्हिडिओ सॅम्पल पहा (₹९९९+) →`}</a>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;">
+            ${[
+              PREMIUM_VIDEO_TEMPLATES.find((v) => v.category === 'with-caricature'),
+              PREMIUM_VIDEO_TEMPLATES.find((v) => v.category === 'caricature-portfolio'),
+              PREMIUM_VIDEO_TEMPLATES.find((v) => v.category === '3d-walkthrough'),
+              PREMIUM_VIDEO_TEMPLATES.find((v) => v.category === 'ai-cartoon')
+            ].filter(Boolean).map((v) => `
+              <a href="#/premium" class="video-poster-card" style="text-decoration:none;color:inherit;">
+                <div class="video-poster-frame" style="aspect-ratio:9/12;">
+                  ${renderPremiumPosterArt(v, lang, true)}
+                </div>
+                <div style="padding:0.7rem 0.85rem;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:0.35rem;margin-bottom:0.25rem;">
+                    <span class="badge badge-soft" style="font-size:0.68rem;">${v.code}</span>
+                    <strong style="color:var(--mp-primary);font-size:0.9rem;">₹${v.price}/-</strong>
+                  </div>
+                  <div style="font-weight:700;font-size:0.86rem;line-height:1.3;">${lang === 'en' ? v.nameEn : v.nameMr}</div>
+                </div>
+              </a>
+            `).join('')}
+          </div>
         </div>
       </div>
     </section>

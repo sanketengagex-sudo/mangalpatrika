@@ -1,5 +1,6 @@
 // Live Split-Screen Indian Wedding Invitation Customizer Studio (with Full Names + Music Upload)
 import { TEMPLATES, getTemplateBySlug } from '../templates-data.js';
+import { getPremiumTemplateBySlug } from '../premium-videos-data.js';
 import { renderTemplateMiniArtwork } from '../components/invitation-renderer.js';
 import { generateUpiQrSvg } from '../svg-art.js';
 import { generateWhatsAppInvite } from '../ai-wishes.js';
@@ -22,6 +23,11 @@ export function renderCreateStudioPage(container, queryParams = {}) {
   }
 
   const cfg = authOrders.getSettings();
+  const premiumItem = queryParams.premium ? getPremiumTemplateBySlug(queryParams.premium) : null;
+  const activePrice = premiumItem ? Math.max(Number(cfg.premiumBasePrice) || 999, Number(premiumItem.price) || 999) : cfg.templatePrice;
+  const activePackageLabel = premiumItem
+    ? `🎬 ${premiumItem.code} (${lang === 'en' ? premiumItem.nameEn : premiumItem.nameMr})`
+    : '';
   const myOrder = authOrders.getMyLatestOrder();
   const canEdit = authOrders.canCustomerEdit();
   const canShareWa = authOrders.canShareWhatsApp();
@@ -106,16 +112,20 @@ export function renderCreateStudioPage(container, queryParams = {}) {
           <div class="studio-panel" style="margin-bottom:1.15rem;border:2px solid var(--mp-gold);background:var(--mp-gold-soft);">
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.25rem;align-items:center;">
               <div>
-                <span class="badge badge-primary" style="margin-bottom:0.45rem;">💳 ₹${cfg.templatePrice} ${lang === 'en' ? 'Per Template' : 'प्रति टेम्पलेट'} • ${cfg.viewsPerPack} ${lang === 'en' ? 'Views' : 'व्ह्यूज'}</span>
+                <span class="badge ${premiumItem ? 'badge-gold' : 'badge-primary'}" style="margin-bottom:0.45rem;">
+                  ${premiumItem
+                    ? `🎬 ${premiumItem.code} · ₹${activePrice}/- (${lang === 'en' ? 'Starts ₹' + (cfg.premiumBasePrice || 999) : 'सुरुवात ₹' + (cfg.premiumBasePrice || 999) + '/-'})`
+                    : `💳 ₹${cfg.templatePrice} ${lang === 'en' ? 'Per Template' : 'प्रति टेम्पलेट'} • ${cfg.viewsPerPack} ${lang === 'en' ? 'Views' : 'व्ह्यूज'}`}
+                </span>
                 <div style="font-weight:800;font-size:1.02rem;color:var(--mp-primary);">
                   ${(myOrder && (myOrder.paymentScreenshot || (myOrder.utrNumber && myOrder.utrNumber !== 'PENDING-UTR')))
                     ? (lang === 'en' ? `Request ${myOrder.id}: Payment SS Sent — Awaiting Admin Approval` : `विनंती ${myOrder.id}: पेमेंट स्क्रीनशॉट पाठवला आहे — Admin मंजुरीच्या प्रतीक्षेत`)
-                    : (lang === 'en' ? `Pay ₹${cfg.templatePrice} on QR & Upload Payment Screenshot (SS)` : `नोंदणी पूर्ण! आता QR वर ₹${cfg.templatePrice} भरून पेमेंट स्क्रीनशॉट (SS) अपलोड करा`)}
+                    : (lang === 'en' ? `Pay ₹${activePrice} on QR & Upload Payment Screenshot (SS)` : `नोंदणी पूर्ण! आता QR वर ₹${activePrice} भरून पेमेंट स्क्रीनशॉट (SS) अपलोड करा`)}
                 </div>
                 <p class="text-muted" style="font-size:0.84rem;line-height:1.6;margin:0.45rem 0 0.75rem;">
                   ${lang === 'en'
-                    ? `1. Scan the QR or pay ₹${cfg.templatePrice} to <strong>${cfg.merchantUpiId}</strong>.<br>2. Upload your <strong>Payment Screenshot (SS)</strong> below (and UTR if handy).<br>3. Once Admin confirms receipt, your 1-time template edit unlocks automatically!`
-                    : `१. बाजूचा QR स्कॅन करून <strong>${cfg.merchantUpiId}</strong> वर ₹${cfg.templatePrice} भरा.<br>२. खाली <strong>पेमेंट स्क्रीनशॉट (SS)</strong> अपलोड करा (आणि असल्यास UTR टाका).<br>३. Admin ने स्क्रीनशॉट तपासून मंजुरी देताच तुम्हाला <strong>१ वेळा एडिट</strong> व ${cfg.viewsPerPack} ग्राहक व्ह्यूज सुरू होतील!`}
+                    ? `${activePackageLabel ? `Selected Video Pack: <strong>${activePackageLabel}</strong><br>` : ''}1. Scan the QR or pay ₹${activePrice} to <strong>${cfg.merchantUpiId}</strong>.<br>2. Upload your <strong>Payment Screenshot (SS)</strong> below (and UTR if handy).<br>3. Once Admin confirms receipt, your 1-time template edit unlocks automatically!`
+                    : `${activePackageLabel ? `निवडलेला व्हिडिओ पॅक: <strong>${activePackageLabel}</strong><br>` : ''}१. बाजूचा QR स्कॅन करून <strong>${cfg.merchantUpiId}</strong> वर ₹${activePrice} भरा.<br>२. खाली <strong>पेमेंट स्क्रीनशॉट (SS)</strong> अपलोड करा (आणि असल्यास UTR टाका).<br>३. Admin ने स्क्रीनशॉट तपासून मंजुरी देताच तुम्हाला <strong>१ वेळा एडिट</strong> व ${cfg.viewsPerPack} ग्राहक व्ह्यूज सुरू होतील!`}
                 </p>
                 <form id="studio-submit-payment-form" style="display:grid;gap:0.6rem;">
                   <div style="display:flex;flex-wrap:wrap;gap:0.55rem;align-items:center;">
@@ -136,7 +146,7 @@ export function renderCreateStudioPage(container, queryParams = {}) {
                     <button type="button" id="studio-check-approval" class="btn btn-outline btn-sm" style="background:#fff;">
                       🔄 ${lang === 'en' ? 'Check Approval Status' : 'मंजुरी तपासा'}
                     </button>
-                    <a id="studio-wa-ss-link" href="https://wa.me/${String(cfg.supportWhatsapp || '919800000001').replace(/\D/g, '')}?text=${encodeURIComponent(`नमस्कार, मी मंगलपत्रिका साठी ₹${cfg.templatePrice} पेमेंट केले आहे.\nनाव: ${currentUser.name}\nEmail: ${currentUser.email}\nOrder ID: ${myOrder?.id || 'New'}\nUTR: ${myOrder?.utrNumber || 'SS Attached'}\nकृपया पेमेंट स्क्रीनशॉट तपासून माझी विनंती मंजूर करा.`)}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">
+                    <a id="studio-wa-ss-link" href="https://wa.me/${String(cfg.supportWhatsapp || '919800000001').replace(/\D/g, '')}?text=${encodeURIComponent(`नमस्कार, मी मंगलपत्रिका साठी ₹${activePrice} पेमेंट केले आहे.${activePackageLabel ? `\nपॅक: ${activePackageLabel}` : ''}\nनाव: ${currentUser.name}\nEmail: ${currentUser.email}\nOrder ID: ${myOrder?.id || 'New'}\nUTR: ${myOrder?.utrNumber || 'SS Attached'}\nकृपया पेमेंट स्क्रीनशॉट तपासून माझी विनंती मंजूर करा.`)}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">
                       💬 ${lang === 'en' ? 'Also Send SS on WhatsApp' : 'WhatsApp वरही SS पाठवा'}
                     </a>
                   </div>
@@ -672,7 +682,7 @@ export function renderCreateStudioPage(container, queryParams = {}) {
         : 'कृपया पेमेंट स्क्रीनशॉट (SS) अपलोड करा किंवा UTR नंबर टाका.');
       return;
     }
-    const ord = authOrders.submitOrderForApproval(store.state.custom, utr, pendingPayScreenshot);
+    const ord = authOrders.submitOrderForApproval(store.state.custom, utr, pendingPayScreenshot, activePrice, activePackageLabel);
     if (ord) {
       showToast(lang === 'en'
         ? `Payment SS & Request sent to Admin (${ord.id}). Waiting for Admin approval.`

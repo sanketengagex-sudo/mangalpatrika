@@ -4,6 +4,7 @@
 create table if not exists public.mp_settings (
   id integer primary key default 1,
   template_price integer not null default 499,
+  premium_base_price integer not null default 999,
   views_per_pack integer not null default 500,
   recharge_price integer not null default 199,
   merchant_name text not null default 'मंगलपत्रिका (MangalPatrika)',

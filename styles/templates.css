@@ -1327,3 +1327,259 @@
   opacity: 1;
   transform: none;
 }
+
+/* ---------- PREMIUM 9:16 VIDEO INVITATIONS (₹999+ SECTION) ---------- */
+.premium-video-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  gap: 1.35rem;
+}
+
+.video-poster-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--mp-card, #fff);
+  border: 1px solid var(--mp-border);
+  box-shadow: var(--mp-shadow-sm);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.video-poster-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--mp-shadow-md);
+}
+
+.video-poster-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 9 / 14;
+  cursor: pointer;
+  overflow: hidden;
+  background: #14080d;
+}
+
+.video-poster-stage,
+.reel-stage-9x16 {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+.reel-stage-9x16 {
+  width: min(300px, 80vw, calc(62vh * 9 / 16));
+  aspect-ratio: 9 / 16;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 18px;
+  border: 2px solid rgba(201, 151, 44, 0.72);
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55);
+}
+
+.video-poster-top-tags {
+  position: absolute;
+  top: 0.65rem;
+  left: 0.65rem;
+  right: 0.65rem;
+  z-index: 4;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.reel-code-pill,
+.reel-dur-pill {
+  padding: 0.22rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  background: rgba(20, 8, 12, 0.74);
+  color: #fde68a;
+  backdrop-filter: blur(6px);
+}
+
+.video-poster-center,
+.reel-scene-body {
+  position: relative;
+  z-index: 3;
+  padding: 1.1rem 1rem;
+  max-width: 90%;
+  animation: mpReelSlideIn 0.55s ease;
+}
+
+.reel-motif-badge {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px 999px 14px 14px;
+  border: 1.5px solid #c9972c;
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(4px);
+}
+
+.reel-play-overlay-btn {
+  position: absolute;
+  bottom: 2.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: rgba(107, 18, 40, 0.9);
+  border: 2px solid #f5b841;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 1rem;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  transition: transform 0.2s ease;
+}
+
+.video-poster-frame:hover .reel-play-overlay-btn {
+  transform: translateX(-50%) scale(1.1);
+}
+
+.video-poster-price-ribbon {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 4;
+  padding: 0.35rem;
+  background: linear-gradient(90deg, #5b0f22, #8c233a, #5b0f22);
+  color: #fef3c7;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.video-card-info {
+  padding: 0.9rem 1rem 1rem;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.reel-floating-petals {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.reel-floating-petals span {
+  position: absolute;
+  font-size: 1rem;
+  opacity: 0.55;
+  animation: mpPetalDrift 6s ease-in-out infinite;
+}
+
+.reel-floating-petals span:nth-child(1) { top: 12%; left: 12%; animation-delay: 0s; }
+.reel-floating-petals span:nth-child(2) { top: 22%; right: 14%; animation-delay: 1.5s; }
+.reel-floating-petals span:nth-child(3) { bottom: 20%; left: 16%; animation-delay: 3s; }
+.reel-floating-petals span:nth-child(4) { bottom: 16%; right: 16%; animation-delay: 4.2s; }
+
+.reel-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(12, 5, 9, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.reel-modal-shell {
+  width: 100%;
+  max-width: 440px;
+  max-height: 94vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.reel-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.reel-timeline-bars {
+  position: absolute;
+  top: 0.7rem;
+  left: 0.7rem;
+  right: 0.7rem;
+  z-index: 5;
+  display: flex;
+  gap: 0.3rem;
+}
+
+.reel-bar-track {
+  flex: 1;
+  height: 3.5px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.28);
+  overflow: hidden;
+}
+
+.reel-bar-fill {
+  width: 0%;
+  height: 100%;
+  background: #f5b841;
+}
+
+.reel-bar-fill.done {
+  width: 100%;
+}
+
+.reel-bar-fill.active {
+  width: 100%;
+  animation: mpTimelineGrow 3.2s linear forwards;
+}
+
+.reel-scene-step {
+  display: inline-block;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: rgba(20, 8, 12, 0.65);
+  color: #fde68a;
+  margin-bottom: 0.5rem;
+}
+
+.reel-player-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+@keyframes mpPetalDrift {
+  0%, 100% { transform: translateY(0px) rotate(0deg); opacity: 0.45; }
+  50% { transform: translateY(14px) rotate(12deg); opacity: 0.85; }
+}
+
+@keyframes mpReelSlideIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes mpTimelineGrow {
+  from { width: 0%; }
+  to { width: 100%; }
+}

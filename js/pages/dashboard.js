@@ -209,6 +209,25 @@ export function renderPricingPage(container) {
             <a href="#/create" class="btn btn-royal" style="width:100%;">🔋 ${lang === 'en' ? 'Recharge Views' : 'व्ह्यूज रिचार्ज करा'}</a>
           </div>
         </div>
+
+        <!-- Separate Premium ₹999+ Video Section Card -->
+        <div class="studio-panel" style="max-width:980px;margin:1.75rem auto 0;border:2px solid var(--mp-gold);background:linear-gradient(135deg, rgba(201,151,44,0.12), rgba(107,18,40,0.04));display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1.25rem;">
+          <div style="flex:1;min-width:260px;">
+            <span class="badge badge-gold" style="margin-bottom:0.45rem;">🎬 Premium Video Invitations Section</span>
+            <h2 style="margin:0 0 0.35rem;font-size:1.35rem;color:var(--mp-primary);">
+              ${lang === 'en' ? 'Caricature, 3D Palace Walkthrough & AI Cartoon Videos' : 'कॅरिकेचर, ३D महाल वॉकथ्रू व AI कार्टून व्हिडिओ पत्रिका'}
+            </h2>
+            <p class="text-muted" style="margin:0;font-size:0.9rem;line-height:1.55;">
+              ${lang === 'en'
+                ? 'Starts at ₹999/- per template (9:16 WhatsApp Reel video with Ganesh/Shiv AI openings, animated doors, luxury 3D halls & couple caricatures).'
+                : 'प्रति टेम्पलेट फक्त ₹९९९/- पासून सुरू! उभ्या (9:16) WhatsApp रील स्वरूपातील गणपती/शिव AI अ‍ॅनिमेशन, ३D महाल व कॅरिकेचर व्हिडिओ.'}
+            </p>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:1.75rem;font-weight:800;color:var(--mp-primary);margin-bottom:0.4rem;">₹999/- <small style="font-size:0.78rem;color:var(--mp-text-muted);">onwards</small></div>
+            <a href="#/premium" class="btn btn-primary">🎬 ${lang === 'en' ? 'Browse ₹999+ Video Samples' : '₹९९९+ व्हिडिओ सॅम्पल पहा'}</a>
+          </div>
+        </div>
       </div>
     </section>
   `;

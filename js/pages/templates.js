@@ -63,6 +63,15 @@ export function renderTemplatesGalleryPage(container) {
           </p>
         </div>
 
+        <!-- Cross-link to Separate ₹999+ Premium Video Invitations Section -->
+        <div class="studio-panel" style="margin-bottom:1.25rem;border:1.5px solid var(--mp-gold);background:var(--mp-gold-soft);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem;">
+          <div style="font-size:0.88rem;">
+            <strong style="color:var(--mp-primary);">🎬 ${lang === 'en' ? 'Looking for Animated Video, 3D Palace, Caricature or AI Cartoon Invites?' : 'कॅरिकेचर, ३D महाल किंवा AI कार्टून व्हिडिओ पत्रिका हव्या आहेत का?'}</strong>
+            <span class="text-muted"> — ${lang === 'en' ? 'Starting from ₹999/- per template in our Premium Video Section.' : 'स्वतंत्र प्रीमियम विभागात प्रति टेम्पलेट ₹९९९/- पासून उपलब्ध!'}</span>
+          </div>
+          <a href="#/premium" class="btn btn-royal btn-sm">🎬 ${lang === 'en' ? 'Open ₹999+ Video Samples →' : '₹९९९+ व्हिडिओ सॅम्पल पहा →'}</a>
+        </div>
+
         <!-- Instant Search & 14 Collection Filter Chips -->
         <div class="filter-bar">
           <div style="display:flex;flex-wrap:wrap;gap:0.75rem;justify-content:space-between;align-items:center;">

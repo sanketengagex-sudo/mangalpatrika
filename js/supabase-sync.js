@@ -158,6 +158,7 @@ export async function cloudUpsertSettings(cfg) {
       body: JSON.stringify({
         id: 1,
         template_price: Number(cfg.templatePrice) || 499,
+        premium_base_price: Number(cfg.premiumBasePrice) || 999,
         views_per_pack: Number(cfg.viewsPerPack) || 500,
         recharge_price: Number(cfg.rechargePrice) || 199,
         merchant_name: cfg.merchantName || '',

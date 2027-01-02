@@ -16,6 +16,7 @@ const AUTH_KEY = 'mangalpatrika_auth_orders_v1';
 
 const DEFAULT_SETTINGS = {
   templatePrice: 499,
+  premiumBasePrice: 999,
   viewsPerPack: 500,
   rechargePrice: 199,
   merchantName: 'मंगलपत्रिका (MangalPatrika)',
@@ -173,6 +174,7 @@ class AuthOrdersStore {
       ...cur,
       ...partial,
       templatePrice: Math.max(1, Number(partial.templatePrice ?? cur.templatePrice) || 499),
+      premiumBasePrice: Math.max(1, Number(partial.premiumBasePrice ?? cur.premiumBasePrice) || 999),
       viewsPerPack: Math.max(1, Number(partial.viewsPerPack ?? cur.viewsPerPack) || 500),
       rechargePrice: Math.max(1, Number(partial.rechargePrice ?? cur.rechargePrice) || 199),
       supportWhatsapp: String(partial.supportWhatsapp ?? cur.supportWhatsapp).replace(/\D/g, '') || cur.supportWhatsapp,
@@ -191,6 +193,7 @@ class AuthOrdersStore {
       this.state.settings = {
         ...this.getSettings(),
         templatePrice: remoteCfg.template_price ?? 499,
+        premiumBasePrice: remoteCfg.premium_base_price ?? 999,
         viewsPerPack: remoteCfg.views_per_pack ?? 500,
         rechargePrice: remoteCfg.recharge_price ?? 199,
         merchantName: remoteCfg.merchant_name || DEFAULT_SETTINGS.merchantName,
@@ -353,13 +356,17 @@ class AuthOrdersStore {
     return this.state.orders.find((o) => o.ownerEmail.toLowerCase() === u.email.toLowerCase()) || null;
   }
 
-  // Step 1: Customer pays ₹499 on Merchant QR and submits Payment Screenshot (SS) + UTR BEFORE unlocking 1-time edit
-  submitOrderForApproval(customData, utrNumber = '', paymentScreenshot = '') {
+  // Step 1: Customer pays QR (₹499 standard or ₹999+ premium video) and submits Payment Screenshot (SS) + UTR
+  submitOrderForApproval(customData, utrNumber = '', paymentScreenshot = '', customAmount = null, packageLabel = '') {
     const u = this.state.currentUser;
     if (!u) return null;
     const cfg = this.getSettings();
     const cleanUtr = String(utrNumber || '').trim();
     const cleanSs = String(paymentScreenshot || '').trim();
+    const orderAmount = Number(customAmount) > 0 ? Number(customAmount) : cfg.templatePrice;
+    const nextData = packageLabel
+      ? { ...customData, packageLabel, packageAmount: orderAmount }
+      : { ...customData };
 
     const existing = this.getMyLatestOrder();
     if (existing && existing.status === 'pending_payment' && !existing.paymentReceived) {
@@ -367,9 +374,9 @@ class AuthOrdersStore {
       else if (cleanSs && !existing.utrNumber) existing.utrNumber = 'SS-UPLOADED';
       if (cleanSs) existing.paymentScreenshot = cleanSs;
       existing.templateSlug = customData.templateSlug;
-      existing.amount = cfg.templatePrice;
+      existing.amount = orderAmount;
       existing.maxViews = cfg.viewsPerPack;
-      existing.data = { ...customData };
+      existing.data = nextData;
       this.save();
       cloudUpsertOrder(existing);
       return existing;
@@ -383,7 +390,7 @@ class AuthOrdersStore {
       templateSlug: customData.templateSlug,
       utrNumber: cleanUtr || (cleanSs ? 'SS-UPLOADED' : 'PENDING-UTR'),
       paymentScreenshot: cleanSs,
-      amount: cfg.templatePrice,
+      amount: orderAmount,
       paymentReceived: false,
       whatsappAllowed: false,
       adminOnlyEdit: true,
@@ -400,7 +407,7 @@ class AuthOrdersStore {
       paidAt: '',
       status: 'pending_payment',
       createdAt: new Date().toISOString(),
-      data: { ...customData }
+      data: nextData
     });
     this.state.orders.unshift(order);
     this.save();

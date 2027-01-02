@@ -8,6 +8,7 @@ import { patrikaAudio } from './audio.js';
 import { mountInteractivePatrika } from './components/invitation-renderer.js';
 import { renderHomePage } from './pages/home.js';
 import { renderTemplatesGalleryPage, renderTemplateDetailPage } from './pages/templates.js';
+import { renderPremiumVideosPage } from './pages/premium.js';
 import { renderCreateStudioPage } from './pages/create.js';
 import { renderDashboardPage, renderPricingPage } from './pages/dashboard.js';
 import { renderLoginPage } from './pages/login.js';
@@ -59,6 +60,7 @@ function renderShell(currentPath) {
     const navItems = [
       { href: '#/', label: t(lang, 'navHome'), match: (p) => p === '/' },
       { href: '#/templates', label: t(lang, 'navTemplates'), match: (p) => p.startsWith('/templates') || p.startsWith('/demo') },
+      { href: '#/premium', label: t(lang, 'navPremium'), match: (p) => p.startsWith('/premium') },
       { href: '#/create', label: t(lang, 'navCreate'), match: (p) => p.startsWith('/create') },
       { href: '#/dashboard', label: t(lang, 'navDashboard'), match: (p) => p.startsWith('/dashboard') },
       { href: '#/pricing', label: t(lang, 'navPricing'), match: (p) => p.startsWith('/pricing') }
@@ -123,6 +125,9 @@ function renderShell(currentPath) {
       <a href="#/templates" class="mobile-nav-item ${currentPath.startsWith('/templates') ? 'active' : ''}">
         <span>🪷</span><span>${t(lang, 'navTemplates')}</span>
       </a>
+      <a href="#/premium" class="mobile-nav-item ${currentPath.startsWith('/premium') ? 'active' : ''}">
+        <span>🎬</span><span>₹999+</span>
+      </a>
       <a href="#/create" class="mobile-nav-item ${currentPath.startsWith('/create') ? 'active' : ''}">
         <span>✏️</span><span>${t(lang, 'navCreate')}</span>
       </a>
@@ -162,6 +167,7 @@ function renderShell(currentPath) {
               <h4>${lang === 'en' ? 'Product' : 'सुविधा'}</h4>
               <ul class="footer-links">
                 <li><a href="#/templates">${t(lang, 'navTemplates')}</a></li>
+                <li><a href="#/premium">🎬 ${t(lang, 'navPremium')}</a></li>
                 <li><a href="#/create">${t(lang, 'navCreate')}</a></li>
                 <li><a href="#/dashboard">${t(lang, 'navDashboard')}</a></li>
                 <li><a href="#/pricing">${t(lang, 'navPricing')}</a></li>
@@ -239,6 +245,9 @@ function route() {
     renderHomePage(pageRoot);
   } else if (path === '/templates') {
     renderTemplatesGalleryPage(pageRoot);
+  } else if (path === '/premium') {
+    document.title = 'प्रीमियम व्हिडिओ ₹९९९+ — मंगलपत्रिका | Premium Video Invitations';
+    activeCleanup = renderPremiumVideosPage(pageRoot);
   } else if (path.startsWith('/templates/')) {
     const slug = path.replace('/templates/', '').split('/')[0];
     renderTemplateDetailPage(pageRoot, slug);

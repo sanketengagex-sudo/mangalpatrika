@@ -534,13 +534,17 @@ export function renderAdminPanelPage(container) {
               <div style="display:grid;gap:0.75rem;">
                 <div class="form-grid-2" style="gap:0.75rem;">
                   <div class="form-group" style="margin:0;">
-                    <label class="form-label">${lang === 'en' ? 'Price Per Template (₹)' : 'प्रति टेम्पलेट शुल्क (₹)'}</label>
+                    <label class="form-label">${lang === 'en' ? 'Price Per Template (₹)' : 'वेब पत्रिका शुल्क (₹)'}</label>
                     <input type="number" id="adm-set-price" class="form-input" min="1" value="${cfg.templatePrice}" required />
                   </div>
                   <div class="form-group" style="margin:0;">
-                    <label class="form-label">${lang === 'en' ? 'Guest Opens Limit / Pack' : 'लिंक व्ह्यूज मर्यादा (ग्राहक)'}</label>
-                    <input type="number" id="adm-set-views" class="form-input" min="1" value="${cfg.viewsPerPack}" required />
+                    <label class="form-label">${lang === 'en' ? 'Premium Video Starting Price (₹)' : 'प्रीमियम व्हिडिओ सुरुवातीचा दर (₹)'}</label>
+                    <input type="number" id="adm-set-premprice" class="form-input" min="1" value="${cfg.premiumBasePrice || 999}" required />
                   </div>
+                </div>
+                <div class="form-group" style="margin:0;">
+                  <label class="form-label">${lang === 'en' ? 'Guest Opens Limit / Pack' : 'लिंक व्ह्यूज मर्यादा (ग्राहक)'}</label>
+                  <input type="number" id="adm-set-views" class="form-input" min="1" value="${cfg.viewsPerPack}" required />
                 </div>
                 <div class="form-grid-2" style="gap:0.75rem;">
                   <div class="form-group" style="margin:0;">
@@ -776,6 +780,7 @@ export function renderAdminPanelPage(container) {
     e.preventDefault();
     authOrders.adminUpdateSettings({
       templatePrice: Number(container.querySelector('#adm-set-price').value),
+      premiumBasePrice: Number(container.querySelector('#adm-set-premprice').value),
       viewsPerPack: Number(container.querySelector('#adm-set-views').value),
       rechargePrice: Number(container.querySelector('#adm-set-recharge').value),
       merchantUpiId: container.querySelector('#adm-set-upi').value.trim(),
